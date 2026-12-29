@@ -32,7 +32,7 @@ const blank = () => ({ nation: 'ew', where: 'unknown', pay: 'unknown', trader: '
 const stage = (name, price, paid, done) => ({ name, price, paid, done });
 const terms = (...missing) => Object.fromEntries(E.TERMS.map(t => [t[0], missing.includes(t[0]) ? 'no' : 'yes']));
 const EXAMPLES = {
-  ahead: { ...blank(), where: 'home', pay: 'transfer', timing: 'dates', materials: 'waiting', trader: 'company', contract: 'messages', company: { status: 'active', overdue: 'no', closed: 'unknown', months: 19 }, behaviour: { missedDays: true }, terms: terms('dates', 'snagging', 'disputes', 'insurance'), stages: [stage('Strip out and prepare', 4000, 4000, 100), stage('Plumbing and electrics', 7000, 7000, 30), stage('Plastering', 5000, 2000, 0), stage('Kitchen and finish', 8000, 0, 0)] },
+  ahead: { ...blank(), where: 'home', pay: 'transfer', timing: 'dates', materials: 'waiting', trader: 'company', contract: 'messages', company: { status: 'active', overdue: 'no', closed: 'unknown', months: 19 }, behaviour: { missedDays: true }, terms: terms('dates', 'snagging', 'disputes', 'insurance'), stages: [stage('Strip out and prepare', 4000, 4000, 100), { ...stage('Plumbing and electrics', 7000, 7000, 30), kind: 'first' }, stage('Plastering', 5000, 2000, 0), stage('Kitchen and finish', 8000, 0, 0)] },
   steady: { ...blank(), where: 'home', pay: 'credit', timing: 'finished', materials: 'none', trader: 'sole', contract: 'signed', references: 'yes', insurance: 'yes', terms: terms(), stages: [stage('Strip out and prepare', 3000, 3000, 100), stage('Tiling and plumbing', 5000, 3000, 80), stage('Fit bathroom', 4000, 0, 0)] },
   start: { ...blank(), contract: 'none', stages: [stage('Groundwork', 9000, 0, 0), stage('Walls and roof', 18000, 0, 0), stage('Inside work', 11000, 0, 0)] }
 };
@@ -74,7 +74,18 @@ function drawStages(open = -1) {
 <label class="lab">Price £<input data-i="${i}" data-k="price" type="number" min="0" inputmode="decimal" value="${esc(s.price)}"></label>
 <label class="lab">Paid so far £<input data-i="${i}" data-k="paid" type="number" min="0" inputmode="decimal" value="${esc(s.paid)}"></label>
 <label class="lab wide">How much is built?<output>${esc(s.done)}%</output><input data-i="${i}" data-k="done" type="range" min="0" max="100" step="5" value="${esc(s.done)}"></label>
+<details class="finish wide" data-finish="${i}"><summary><b>What does finished look like?</b></summary><div></div></details>
 <button type="button" class="link wide" data-del="${i}">Remove this stage</button></div></details>`).join('');
+}
+
+// The checklist for one stage. The name of the stage suggests the kind of work, and the person can change it.
+function drawFinish(i) {
+  const s = d.stages[i], box = $('stages').querySelector(`[data-finish="${i}"]>div`), kind = s.kind || Finished.kindOf(s.name), list = Finished.checklist(kind, d.nation), seen = s.seen || {};
+  box.dataset.kind = kind;
+  box.innerHTML = `<label class="lab">Kind of work<select data-i="${i}" data-k="kind"><option value="">Choose one</option>${Object.entries(Finished.KINDS).map(([k, x]) => `<option value="${k}"${k === kind ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>`
+    + (list ? `<p>Tick what you have seen for yourself.</p>${list.look.map((t, n) => `<label class="tick"><input type="checkbox" data-seen="${n}"${seen[n] ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}
+${list.ask.length ? `<h3>Paperwork</h3><ul class="dots">${list.ask.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<button type="button" class="btn quiet" data-left>Copy a message about what is left</button>
+<p class="fine">You can’t judge wiring, gas or structure by looking, so rely on the certificates and inspections for those. Finish standards are written for new homes, so treat them as a guide.</p>${list.sources.length ? sources(list.sources) : ''}` : '');
 }
 
 function drawProgress() {
@@ -112,7 +123,7 @@ function draw() {
   put($('unknown'), r.unknown.map(u => `<li>${esc(u)}</li>`).join(''));
 
   const value = Drawing.brickValue(m.stages);
-  $('brick-key').textContent = empty ? 'Add each stage, what it costs and what you have paid.' : `Each brick is ${gbp(value)}. ${m.stages.some(s => s.paid > s.finished) ? 'Striped bricks are paid for but not built.' : 'Solid bricks are built.'}${m.stages.length === 1 ? ' Split the job into stages for a closer answer.' : ''}`;
+  $('brick-key').textContent = empty ? 'Add each stage, what it costs and what you have paid.' : `Each brick is ${gbp(value)}. ${m.stages.some(s => s.paid > s.finished) ? 'Striped bricks are paid for but not built.' : 'Solid bricks are built.'}${m.stages.length === 1 ? ' Split the job into stages for a closer answer, and to see what finished looks like.' : ''}`;
   $('again').hidden = example;
   document.querySelectorAll('.stage>summary').forEach((el, i) => put(el, stageHead(m.stages[i], value)));
 
@@ -196,8 +207,11 @@ $('form').addEventListener('input', e => {
   draw();
 });
 $('stages').addEventListener('input', e => {
-  const { i, k } = e.target.dataset;
-  d.stages[i][k] = e.target.value;
+  const { i, k, seen } = e.target.dataset;
+  if (seen) { const s = d.stages[e.target.closest('[data-finish]').dataset.finish]; s.seen = { ...s.seen, [seen]: e.target.checked }; save(); return; }
+  const s = d.stages[i]; s[k] = e.target.value;
+  if (k === 'kind') { s.seen = {}; drawFinish(i); $('stages').querySelector(`[data-finish="${i}"] select`).focus(); }
+  if (k === 'name' && !s.kind) { const box = $('stages').querySelector(`[data-finish="${i}"]>div`); if (box.innerHTML && box.dataset.kind !== Finished.kindOf(s.name)) { s.seen = {}; drawFinish(i); } }
   if (k === 'done') e.target.parentNode.querySelector('output').textContent = e.target.value + '%';
   draw();
 });
@@ -205,7 +219,15 @@ $('add').addEventListener('click', () => {
   d.stages.push(stage('', '', '', 0)); drawStages(d.stages.length - 1); draw();
   $('stages').lastElementChild.querySelector('input').focus();
 });
-$('stages').addEventListener('click', e => {
+$('stages').addEventListener('toggle', e => { if (e.target.dataset?.finish && e.target.open) drawFinish(e.target.dataset.finish); }, true);
+$('stages').addEventListener('click', async e => {
+  const left = e.target.closest('[data-left]');
+  if (left) {
+    const s = d.stages[left.closest('[data-finish]').dataset.finish], list = Finished.checklist(s.kind || Finished.kindOf(s.name), d.nation), points = list.look.filter((_, n) => !s.seen?.[n]);
+    if (!points.length) return toast('You have ticked everything, so nothing is left to ask about.');
+    try { await navigator.clipboard.writeText(Finished.message(s.name, points)); toast('Copied. Check it before you send it.'); } catch { toast('Copying is not allowed here.'); }
+    return;
+  }
   const b = e.target.closest('[data-del]'); if (!b) return;
   remember(); d.stages.splice(+b.dataset.del, 1); if (!d.stages.length) d.stages = blank().stages;
   drawStages(); draw(); toast('Stage removed.', true); $('add').focus();
