@@ -66,7 +66,7 @@ function drawQuestions() {
 const stageHead = (s, value) => {
   const ahead = Math.max(0, s.paid - s.finished);
   const [cls, text] = !s.price ? ['none', 'No price yet'] : ahead ? ['over', `${gbp(ahead)} ahead`] : s.done >= 100 ? ['done', 'Finished'] : s.done > 0 ? ['none', 'Under way'] : ['none', 'Not started'];
-  return `<span class="top"><b>${esc(s.name === 'Unnamed stage' ? 'New stage' : s.name)}</b><b class="state ${cls}">${text}</b></span>${Drawing.bricks(s, value)}<span class="foot"><span>${s.price ? `${gbp(s.paid)} paid of ${gbp(s.price)}` : 'Open this to add a price'}</span>${s.price ? `<span>${Math.round(s.done)}% built</span>` : ''}</span>`;
+  return `<span class="top"><b>${esc(s.name === 'Unnamed stage' ? (d.stages.length === 1 ? 'The whole job' : 'New stage') : s.name)}</b><b class="state ${cls}">${text}</b></span>${Drawing.bricks(s, value)}<span class="foot"><span>${s.price ? `${gbp(s.paid)} paid of ${gbp(s.price)}` : 'Open this to add a price'}</span>${s.price ? `<span>${Math.round(s.done)}% built</span>` : ''}</span>`;
 };
 function drawStages(open = -1) {
   $('stages').innerHTML = d.stages.map((s, i) => `<details class="card stage"${i === open ? ' open' : ''}><summary></summary><div class="edit">
@@ -93,16 +93,16 @@ function drawProgress() {
 function draw() {
   result = E.assess(d);
   const r = result, m = r.money, empty = !m.price;
-  $('job').textContent = example ? 'Made-up example' : 'My job'; $('own').hidden = !example;
-  $('level').textContent = empty ? 'Start with your payments' : { high: 'High risk', medium: 'Some risk', low: 'Low risk so far', unsure: 'Not enough checked' }[r.level];
-  $('reason').textContent = empty ? 'Add each stage, what it costs and what you have paid.' : m.ahead ? 'You have paid for more than has been built.' : r.reason;
+  $('own').hidden = !example;
+  $('level').textContent = empty ? 'No result yet' : { high: 'High risk', medium: 'Some risk', low: 'Low risk so far', unsure: 'Not enough checked' }[r.level];
+  $('reason').textContent = empty ? 'The price and what you have paid are needed first.' : m.ahead ? 'You have paid for more than has been built.' : r.reason;
   put($('house'), Drawing.house(m));
 
   const now = r.steps.filter(s => s.when === 'now');
   // "Keep paying only for finished stages" is a habit, not a task. Lead with something to do when there is one.
   if (now[0]?.id === 'stages') { const i = now.findIndex(s => s.say); if (i > 0) now.unshift(...now.splice(i, 1)); }
   const first = now[0];
-  put($('first'), empty ? '<a class="next" href="#payments"><span><b>Add your first stage</b>It takes about a minute</span></a>'
+  put($('first'), empty ? '<a class="next" href="#q-price"><span><b>Answer the questions</b>One at a time, and you can skip any</span></a>'
     : first ? `<h2>Do this first</h2><a class="next" href="#advice"><span><b>${esc(first.title)}</b>${first.say ? 'There is a message you can copy' : 'See how'}</span></a>` : '');
   const n = l => r.signs.filter(s => s.level === l).length, real = n('high') + n('medium'), notes = n('note');
   $('signs-title').textContent = real ? plural(real, 'warning sign') : 'No warning signs so far';
@@ -112,7 +112,8 @@ function draw() {
   put($('unknown'), r.unknown.map(u => `<li>${esc(u)}</li>`).join(''));
 
   const value = Drawing.brickValue(m.stages);
-  $('brick-key').textContent = empty ? 'Add each stage, what it costs and what you have paid.' : `Each brick is ${gbp(value)}. ${m.stages.some(s => s.paid > s.finished) ? 'Striped bricks are paid for but not built.' : 'Solid bricks are built.'}`;
+  $('brick-key').textContent = empty ? 'Add each stage, what it costs and what you have paid.' : `Each brick is ${gbp(value)}. ${m.stages.some(s => s.paid > s.finished) ? 'Striped bricks are paid for but not built.' : 'Solid bricks are built.'}${m.stages.length === 1 ? ' Split the job into stages for a closer answer.' : ''}`;
+  $('again').hidden = example;
   document.querySelectorAll('.stage>summary').forEach((el, i) => put(el, stageHead(m.stages[i], value)));
 
   $('company').hidden = d.trader !== 'company'; $('agreement').hidden = !['messages', 'signed'].includes(d.contract);
@@ -133,8 +134,14 @@ function draw() {
 // ---- Moving between tabs ----
 const VIEWS = ['result', 'payments', 'checks', 'advice'];
 function show(view, focus) {
-  if (!VIEWS.includes(view)) view = 'result';
+  if (view.startsWith('q-') && !example) {
+    document.body.dataset.view = 'survey'; survey.open(view.slice(2));
+    if (focus) { scrollTo(0, 0); $('q-title').focus({ preventScroll: true }); }
+    return;
+  }
+  if (!VIEWS.includes(view)) view = example ? 'start' : 'result';
   document.body.dataset.view = view;
+  $('job').textContent = view === 'start' ? 'Builder check' : example ? 'Made-up example' : 'My job';
   for (const a of document.querySelectorAll('.tabs a')) a.hash === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   if (focus) { scrollTo(0, 0); $(view).querySelector('h1').focus({ preventScroll: true }); }
 }
@@ -148,6 +155,12 @@ document.addEventListener('click', e => {
   if (a) { e.preventDefault(); go(a.hash.slice(1)); }
 });
 
+// ---- The survey: one question per screen ----
+const survey = Survey({ questions: QUESTIONS, behaviour: BEHAVIOUR, esc, go, job: () => d, read,
+  write(id, value) { if (id.startsWith('c-')) d.company[id.slice(2)] = value; else d[id] = value; },
+  changed() { redraw(); },
+  finished() { go('result'); } });
+
 // ---- Changing answers ----
 let toastTimer;
 function toast(text, undo) {
@@ -158,12 +171,16 @@ const remember = () => { prev = { d: copy(d), example, quotes }; };
 function redraw(open) { drawQuestions(); drawStages(open); draw(); }
 function load(next, isExample) {
   remember(); d = next; example = isExample; quotes = {}; $('found').textContent = '';
-  redraw(isExample ? -1 : 0); $('menu').close(); toast(isExample ? 'Showing an example.' : 'Started a new check.', true);
+  const mineToo = !prev.example;
+  redraw(isExample ? -1 : 0); $('menu').close(); if (mineToo) toast(isExample ? 'Showing an example.' : 'Started a new survey.', true);
 }
-const startOwn = () => { load(blank(), false); go('payments'); };
+const startOwn = () => { load(blank(), false); go('q-price'); };
+$('begin').addEventListener('click', startOwn);
+$('see-example').addEventListener('click', () => { load(copy(EXAMPLES.ahead), true); go('result'); });
+$('again').addEventListener('click', () => { $('menu').close(); go('q-price'); });
 $('own').addEventListener('click', startOwn); $('clear').addEventListener('click', startOwn);
 document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => { load(copy(EXAMPLES[b.dataset.ex]), true); go('result'); }));
-$('undo').addEventListener('click', () => { if (!prev) return; ({ d, example, quotes } = prev); prev = null; $('toast').hidden = true; redraw(); });
+$('undo').addEventListener('click', () => { if (!prev) return; ({ d, example, quotes } = prev); prev = null; $('toast').hidden = true; redraw(); if (document.body.dataset.view === 'survey') go('result'); });
 $('open-menu').addEventListener('click', () => $('menu').showModal());
 $('close-menu').addEventListener('click', () => $('menu').close());
 $('menu').addEventListener('click', e => { if (e.target === $('menu')) $('menu').close(); });
@@ -271,5 +288,6 @@ window.BuilderCheck = {
 let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
 if (s && s.d) { const b = blank(); d = { ...b, ...s.d, company: { ...b.company, ...s.d.company } }; example = !!s.example; quotes = s.quotes || {}; }
 redraw(d.stages.length === 1 && !d.stages[0].price ? 0 : -1);
+$('start-house').innerHTML = Drawing.house(E.money(EXAMPLES.ahead), 's');
 show(location.hash.slice(1));
 }

@@ -62,8 +62,24 @@ body[data-view=payments],body[data-view=checks]{background:var(--sky)}
 .grass{fill:var(--grass)}.plan{fill:var(--paper)}.line{stroke:var(--ink);stroke-width:3;fill:none}.plan.line{fill:var(--paper)}
 .pale{fill:var(--pale)}.stripe{stroke:var(--brick);stroke-width:2.5}.brick{fill:var(--brick)}.mortar{stroke:var(--mortar);stroke-width:1.5}.slate{fill:var(--slate)}
 .pane{fill:var(--glass);stroke:var(--ink);stroke-width:3}:root .pane *{stroke:light-dark(#14323f,#0d2029)}
-.door{fill:light-dark(#14323f,#0d2029)}.knob{fill:var(--glass)}.lead{stroke:var(--ink);stroke-width:2}
-#house text{fill:var(--ink)}#house .big{font:700 22px Gabarito,system-ui,sans-serif}#house .small{font:500 14px Figtree,system-ui,sans-serif}
+.door{stroke:var(--ink);stroke-width:2;fill:light-dark(#14323f,#0d2029)}.knob{fill:var(--glass)}.lead{stroke:var(--ink);stroke-width:2}
+svg text{fill:var(--ink)}svg .big{font:700 22px Gabarito,system-ui,sans-serif}svg .small{font:500 14px Figtree,system-ui,sans-serif}
+
+/* First screen and survey */
+body[data-view=start] #start,body[data-view=survey] #survey{display:block}
+body[data-view=start],body[data-view=survey]{background:var(--sky)}
+body[data-view=start] .tabs,body[data-view=survey] .tabs,body[data-view=survey] .bar,body[data-view=start] #own{display:none}
+#start,#survey{max-width:560px;margin:auto;padding:4px 20px 0}#start h1{font-size:36px;font-weight:800;line-height:1.05;margin-bottom:10px}
+#start>p{font-size:17px;margin:0}#start-house{margin:0 -20px 18px}#start-house svg{width:100%;height:auto}#start .link{display:block;margin:8px auto 0}#start .fine{font-size:14px;text-align:center;margin-top:6px;color:var(--ink)}
+.q-bar{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 0 14px;margin-left:-10px}.q-bar .link{padding:0 2px;white-space:nowrap}
+progress{flex:1;height:8px;border:0;border-radius:4px;overflow:hidden;appearance:none;background:var(--paper)}progress::-webkit-progress-bar{background:var(--paper)}progress::-webkit-progress-value{background:var(--brick)}progress::-moz-progress-bar{background:var(--brick)}
+.q-count{margin:0 0 6px;font-weight:600}#q-title{font-size:31px;font-weight:800;line-height:1.1;margin-bottom:8px}#q-help[hidden]+#q-body{margin-top:20px}#q-help{font-size:17px;margin-bottom:20px}
+.answer{display:block;width:100%;min-height:58px;margin-bottom:10px;padding:12px 18px;border:2px solid transparent;border-radius:16px;background:var(--card);font-size:17px;font-weight:600;text-align:left}
+.answer[aria-pressed=true]{background:var(--act);color:var(--on-act)}
+.money{position:relative}.money>span{position:absolute;left:18px;top:50%;transform:translateY(-50%);font:700 28px Gabarito,system-ui,sans-serif}.money input{min-height:70px!important;margin:0 0 14px!important;padding-left:46px!important;border-width:2px!important;border-radius:16px!important;font:700 28px Gabarito,system-ui,sans-serif}.money>span{top:35px}
+#q-body .tick{margin:0 0 8px;padding:10px 16px;min-height:56px;border-radius:16px;background:var(--card);line-height:1.3}#q-body .btn{margin-top:14px}#q-body .link{display:block;margin:6px auto 0}
+.much{display:block;font:800 44px/1 Gabarito,system-ui,sans-serif}#q-house{margin:4px -20px 0}#q-house svg{width:100%;height:auto}
+#q-error{font-weight:600;color:var(--brick-text)}
 
 /* Result */
 .next{display:flex;align-items:center;gap:12px;margin:10px 0 6px;padding:16px 16px 16px 18px;border-radius:18px;background:var(--act);color:var(--on-act);text-decoration:none}
@@ -121,7 +137,7 @@ dialog::backdrop{background:rgb(8 26 34/.55)}dialog .row{justify-content:space-b
   body,body[data-view]{background:var(--paper)}
   .bar{padding-left:var(--side);padding-right:calc(var(--side) - 10px);background:var(--paper)}
   main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:0 40px;max-width:1240px;margin:auto;padding:0 32px 48px}
-  body main>#result{display:block}#result .sky{border-radius:28px;overflow:hidden;padding-top:22px}#result .says{padding:0 28px}#house{max-width:none}#result .paper{padding:20px 0 0}
+  body main>#result{display:block}body[data-view=start] main,body[data-view=survey] main{display:block}body[data-view=start] main>#result,body[data-view=survey] main>#result{display:none}body[data-view=start],body[data-view=survey]{background:var(--sky)}body[data-view=start] .bar{background:var(--sky)}#start .btn,#q-body .btn{display:flex;width:100%}#result .sky{border-radius:28px;overflow:hidden;padding-top:22px}#result .says{padding:0 28px}#house{max-width:none}#result .paper{padding:20px 0 0}
   main>section:not(#result){grid-column:2;grid-row:1}body[data-view=result] #payments{display:block}
   .tabs{position:absolute;inset:0 auto auto calc(var(--side) + 40px + (var(--wide) - 40px)*.4);height:60px;padding:8px 0;border:0;background:none;width:310px;z-index:6}
   .tabs a{min-height:44px;font-size:16px}.tabs svg,.tabs a[href="#result"]{display:none}body[data-view=result] .tabs a[href="#payments"]{background:var(--sky);color:var(--ink)}

@@ -19,5 +19,6 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## Done
 
+- 29 December 2026: a survey that asks one short question per screen, then shows the result.
 - 29 December 2026: new design. Four short tabs instead of one long page, a house drawing that shows what is built and what is only paid for, tap buttons instead of dropdown lists, and short messages to copy.
 - 29 December 2026: home screen install, offline use, signs for payment timing, missing materials and unpriced extras, an insurance reminder, comments with checking, and suggested rule changes.

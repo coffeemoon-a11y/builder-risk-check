@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#c9e0ea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#16323d" media="(prefers-color-scheme: dark)">
 </head>
-<body data-view="result">
+<body data-view="start">
 <header class="bar">
   <p class="name" id="job">Builder check</p>
   <button type="button" class="pill" id="own">Check my job</button>
@@ -22,6 +22,20 @@
 </header>
 
 <main>
+<section id="start" aria-labelledby="h-start">
+  <h1 id="h-start" tabindex="-1">Have you paid your builder too much, too soon?</h1>
+  <p>Answer about 15 short questions. You’ll see your risk, the warning signs and what to do next.</p>
+  <div id="start-house"></div>
+  <button type="button" class="btn" id="begin">Start</button>
+  <button type="button" class="link" id="see-example">See an example result</button>
+  <p class="fine">No account needed. Your answers stay on this device.</p>
+</section>
+
+<section id="survey" aria-labelledby="q-title">
+  <div class="q-bar"><button type="button" class="icon" id="q-back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><progress id="q-progress" max="1" value="0" aria-hidden="true"></progress><button type="button" class="link" id="q-exit">Finish later</button></div>
+  <form id="q-form" autocomplete="off" novalidate><p class="q-count" id="q-count"></p><h1 id="q-title" tabindex="-1"></h1><p id="q-help"></p><div id="q-body"></div><p class="msg" id="q-error" role="alert"></p></form>
+</section>
+
 <section id="result" aria-labelledby="level">
   <div class="sky">
     <div class="says" aria-live="polite"><h1 id="level" tabindex="-1"></h1><p id="reason"></p></div>
@@ -97,7 +111,8 @@
 
 <dialog id="menu" aria-labelledby="menu-title">
   <div class="row"><h2 id="menu-title">Menu</h2><button type="button" class="icon" id="close-menu" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-  <button type="button" class="btn" id="clear">Start a new check</button>
+  <button type="button" class="btn" id="clear">Start a new survey</button>
+  <button type="button" class="line-btn" id="again">Go through my answers again</button>
   <h3>See a made-up example</h3>
   <button type="button" class="line-btn" data-ex="ahead">A kitchen, paid ahead</button>
   <button type="button" class="line-btn" data-ex="steady">A bathroom, going well</button>
@@ -110,6 +125,7 @@
 
 <script src="/engine.js"></script>
 <script src="/house.js"></script>
+<script src="/survey.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

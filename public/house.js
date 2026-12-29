@@ -18,7 +18,8 @@ const Drawing = (() => {
     return sorted;
   }
 
-  function house(m) {
+  // key keeps the ids apart when two houses are on the page.
+  function house(m, key = 'h') {
     const at = share => BASE - (BASE - APEX) * share;
     const built = m.price ? Math.min(1, m.finished / m.price) : 0, paid = m.price ? Math.min(1, built + m.ahead / m.price) : 0;
     const yBuilt = at(built), yPaid = at(paid), rest = Math.max(0, m.price - m.finished - m.ahead);
@@ -31,17 +32,17 @@ const Drawing = (() => {
     place(labels);
     const words = m.price ? `Of ${pounds(m.price)}, work worth ${pounds(m.finished)} is built and ${pounds(m.ahead)} is paid but not built.` : 'An empty outline of a house. No prices entered yet.';
     return `<svg viewBox="0 0 390 318" role="img" aria-label="${words}">
-<defs><clipPath id="h-shape"><path d="${SHAPE}"/></clipPath>
-<clipPath id="h-built"><rect width="390" y="${yBuilt}" height="${BASE - yBuilt}"/></clipPath>
-<clipPath id="h-ahead"><rect width="390" y="${yPaid}" height="${yBuilt - yPaid}"/></clipPath>
-<clipPath id="h-solid"><rect width="390" y="${yPaid - 1}" height="${320 - yPaid}"/></clipPath>
-<clipPath id="h-open"><rect width="390" height="${yPaid - 1}"/></clipPath></defs>
+<defs><clipPath id="${key}-shape"><path d="${SHAPE}"/></clipPath>
+<clipPath id="${key}-built"><rect width="390" y="${yBuilt}" height="${BASE - yBuilt}"/></clipPath>
+<clipPath id="${key}-ahead"><rect width="390" y="${yPaid}" height="${yBuilt - yPaid}"/></clipPath>
+<clipPath id="${key}-solid"><rect width="390" y="${yPaid - 1}" height="${320 - yPaid}"/></clipPath>
+<clipPath id="${key}-open"><rect width="390" height="${yPaid - 1}"/></clipPath></defs>
 <path class="grass" d="M0 300C70 286 130 300 210 292S340 286 390 296V318H0Z"/>
 <rect class="plan line" x="172" y="46" width="24" height="54"${paid > .99 ? '' : ' stroke-dasharray="6 6"'}/>
 <path class="plan" d="${SHAPE}"/>
-<g clip-path="url(#h-shape)"><g clip-path="url(#h-ahead)"><rect class="pale" width="260" height="318"/><g class="stripe">${stripes}</g></g>
-<g clip-path="url(#h-built)"><rect class="brick" width="260" height="318"/><g class="mortar">${mortar}</g><path class="slate" d="M10 122H240L125 18Z"/></g></g>
-<path class="line" clip-path="url(#h-open)" d="${OUTLINE}" stroke-dasharray="6 6"/><path class="line" clip-path="url(#h-solid)" d="${OUTLINE}"/>
+<g clip-path="url(#${key}-shape)"><g clip-path="url(#${key}-ahead)"><rect class="pale" width="260" height="318"/><g class="stripe">${stripes}</g></g>
+<g clip-path="url(#${key}-built)"><rect class="brick" width="260" height="318"/><g class="mortar">${mortar}</g><path class="slate" d="M10 122H240L125 18Z"/></g></g>
+<path class="line" clip-path="url(#${key}-open)" d="${OUTLINE}" stroke-dasharray="6 6"/><path class="line" clip-path="url(#${key}-solid)" d="${OUTLINE}"/>
 <g class="pane">${pane(52, 170)}${pane(158, 170)}${pane(105, 92)}</g>
 <rect class="door" x="104" y="236" width="42" height="64"/><circle class="knob" cx="137" cy="270" r="3"/>
 ${labels.map(l => `<path class="lead" d="M224 ${l.top + 14}h22"/><text class="big" x="252" y="${l.top + 15}">${l.big}</text><text class="small" x="252" y="${l.top + 34}">${l.small}</text>`).join('')}

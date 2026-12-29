@@ -26,6 +26,7 @@ One serious sign, or three medium ones, means high risk. If too much is unchecke
 |---|---|
 | `public/engine.js` | Rules, cut-offs, legal text and sources |
 | `public/app.js`, `index.html`, `style.css` | The four tabs: Result, Payments, Checks and Advice |
+| `public/survey.js` | The survey: which question comes next, one per screen |
 | `public/house.js` | The house and brick drawings |
 | `public/sw.js`, `manifest.webmanifest` | Offline use and home screen install |
 | `public/admin.html`, `admin.js` | Where comments are checked |

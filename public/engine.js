@@ -228,7 +228,7 @@
   }
 
   function draftMessage(deal, m) {
-    const lines = m.stages.filter(s => s.price).map((s, i) => `${i + 1}. ${s.name}: ${gbp(s.price)}, paid once this stage is finished and we have looked at it together`);
+    const lines = m.stages.filter(s => s.price).map((s, i) => `${i + 1}. ${s.name === 'Unnamed stage' ? '________' : s.name}: ${gbp(s.price)}, paid once this stage is finished and we have looked at it together`);
     const settled = deal.contract === 'messages' || deal.contract === 'verbal' || deal.contract === 'signed';
     return [
       'Hello,', '',
