@@ -1,82 +1,275 @@
 {
-const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),E=RiskEngine,KEY='builder-risk-check-1';
-const B=[['asksEarly','Asked for money before the stage was finished'],['missedDays','Missed days without telling me'],['stopped','Has stopped turning up'],['slowReplies','Replies more slowly than before'],['pressure','Rushed me to decide or pay'],['noAddress','I only have a mobile number or no full address']];
-const blank=()=>({nation:'ew',where:'unknown',pay:'unknown',trader:'unknown',references:'unknown',insurance:'unknown',contract:'unknown',timing:'unknown',materials:'unknown',extras:'unknown',company:{status:'unknown',overdue:'unknown',closed:'unknown',months:''},behaviour:{},terms:{},stages:[{name:'',price:'',paid:'',done:0}]});
-const st=(name,price,paid,done)=>({name,price,paid,done}),T=(...no)=>Object.fromEntries(E.TERMS.map(t=>[t[0],no.includes(t[0])?'no':'yes']));
-const EX={
-ahead:{...blank(),where:'home',pay:'transfer',timing:'dates',materials:'waiting',trader:'company',contract:'messages',company:{status:'active',overdue:'no',closed:'unknown',months:19},behaviour:{missedDays:true},terms:T('dates','snagging','disputes','insurance'),stages:[st('Strip out and prepare',4000,4000,100),st('Plumbing and electrics',7000,7000,30),st('Plastering',5000,2000,0),st('Kitchen and finish',8000,0,0)]},
-steady:{...blank(),where:'home',pay:'credit',timing:'finished',materials:'none',trader:'sole',contract:'signed',references:'yes',insurance:'yes',terms:T(),stages:[st('Strip out and prepare',3000,3000,100),st('Tiling and plumbing',5000,3000,80),st('Fit bathroom',4000,0,0)]},
-start:{...blank(),pay:'unknown',contract:'none',stages:[st('Groundwork',9000,0,0),st('Walls and roof',18000,0,0),st('Inside work',11000,0,0)]}};
-const copy=o=>JSON.parse(JSON.stringify(o));
-let d=copy(EX.ahead),example=true,quotes={},prev=null,result;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({d,example}))}catch{}};
-const opts=v=>[['unknown','Not checked'],['yes','Covered'],['no','Missing']].map(o=>`<option value="${o[0]}"${o[0]===(v||'unknown')?' selected':''}>${o[1]}</option>`).join('');
-const link=s=>`<a href="${esc(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a>`;
+const $ = id => document.getElementById(id), E = RiskEngine, gbp = E.gbp, KEY = 'builder-risk-check-1';
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const copy = o => JSON.parse(JSON.stringify(o));
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
-function drawStages(){$('stages').innerHTML=d.stages.map((s,i)=>`<div class="stage"><label>Stage<input id="s${i}-name" data-i="${i}" data-k="name" value="${esc(s.name)}" placeholder="e.g. Plastering"></label><label>Price £<input id="s${i}-price" data-i="${i}" data-k="price" type="number" min="0" inputmode="decimal" value="${esc(s.price)}"></label><label>Paid £<input id="s${i}-paid" data-i="${i}" data-k="paid" type="number" min="0" inputmode="decimal" value="${esc(s.paid)}"></label><label>Finished %<input id="s${i}-done" data-i="${i}" data-k="done" type="number" min="0" max="100" inputmode="numeric" value="${esc(s.done)}"></label><button type="button" data-del="${i}" aria-label="Remove stage ${i+1}">✕</button></div>`).join('')}
-function drawTerms(){$('terms').innerHTML=E.TERMS.map(([k,t])=>`<label><span>${esc(t)}</span><select id="t-${k}" data-t="${k}">${opts(d.terms[k])}</select>${quotes[k]?`<q>${esc(quotes[k])}</q>`:''}</label>`).join('')}
-function fill(){for(const k of['nation','where','pay','trader','references','insurance','contract','timing','materials','extras'])$(k).value=d[k];for(const k of['status','overdue','closed','months'])$('c-'+k).value=d.company[k];
-$('behaviour').innerHTML=B.map(([k,t])=>`<label><input type="checkbox" id="b-${k}" data-b="${k}"${d.behaviour[k]?' checked':''}>${t}</label>`).join('');drawStages();drawTerms()}
-function draw(){
-result=E.assess(d);const r=result,m=r.money,g=E.gbp;
-$('level').textContent={high:'High risk',medium:'Some risk',low:'Low risk so far',unsure:'Not enough checked'}[r.level];$('reason').textContent=r.reason;$('sample').hidden=!example;$('company').hidden=d.trader!=='company';$('agreement').hidden=!['messages','signed'].includes(d.contract);
-// The wall: 50 bricks for the full price, laid from the bottom. Every second row starts and ends with a half brick.
-const p=m.price||1,f=Math.round(m.finished/p*50),a=Math.round(m.ahead/p*50),brick=(n,c='')=>`<i class="${c}${n<f?'f':n<f+a?'a':'n'}"></i>`;
-$('wall').innerHTML=[4,3,2,1,0].map(row=>{const n=[...Array(10).keys()].map(c=>row*10+c);return row%2?brick(n[0],'h ')+n.slice(1).map(x=>brick(x)).join('')+brick(n[9],'h '):n.map(x=>brick(x)).join('')}).join('');
-$('wall').setAttribute('aria-label',m.price?`Of ${g(m.price)}, work worth ${g(m.finished)} is finished and ${g(m.ahead)} is paid ahead.`:'No prices entered yet');
-$('figs').innerHTML=`<div class="k1"><b>${g(m.finished)}</b><span>Work finished</span></div><div class="k2"><b>${g(m.ahead)}</b><span>Paid, not built</span></div><div class="k3"><b>${g(Math.max(0,m.price-m.finished-m.ahead))}</b><span>Still to come</span></div>`;
-$('signs').innerHTML=r.signs.map(s=>`<li class="sign ${s.level}"><span class="tag">${{high:'Serious',medium:'Medium',note:'Note'}[s.level]}</span><div><h3>${esc(s.title)}</h3><p>${esc(s.evidence)}</p><p class="small">${esc(s.why)}</p></div></li>`).join('')||'<li>None in what you entered.</li>';
-$('unknown').innerHTML=r.unknown.map(u=>`<li>${esc(u)}</li>`).join('')||'<li>Everything on the list has an answer.</li>';
-const li=s=>`<li><h3>${esc(s.title)}</h3><p>${esc(s.body)}</p><p class="small">${s.sources.map(link).join(', ')}</p></li>`;
-for(const w of['now','know'])$(w).innerHTML=r.steps.filter(s=>s.when===w).map(li).join('');
-const c=r.contract;$('ct').textContent=c.title;$('cs').textContent=c.short;$('cp').innerHTML=c.points.map(x=>`<li>${esc(x)}</li>`).join('');$('cn').textContent=c.not;$('ce').textContent=c.example;$('cl').innerHTML=c.sources.map(link).join(', ');
-$('attach-row').hidden=example;$('message').textContent=r.message;save()}
-function load(next,ex){prev={d,example,quotes};d=next;example=ex;quotes={};$('found').textContent='';$('undo').hidden=false;fill();draw()}
+// ---- Questions ----
+const SURE = 'Not sure';
+const QUESTIONS = {
+  job: [
+    ['nation', 'Where is the home?', [['ew', 'England or Wales'], ['sc', 'Scotland'], ['ni', 'Northern Ireland']]],
+    ['where', 'Where did you agree the job?', [['home', 'At my home'], ['remote', 'By phone or online'], ['premises', 'At the builder’s premises'], ['unknown', 'Not agreed, or not sure']]]],
+  money: [
+    ['timing', 'When are payments due?', [['finished', 'After a stage is finished'], ['dates', 'On set dates'], ['before', 'Before a stage starts'], ['unknown', SURE]]],
+    ['pay', 'How do you pay?', [['credit', 'Credit card, at least partly'], ['debit', 'Debit card'], ['transfer', 'Bank transfer'], ['cash', 'Cash'], ['trusted', 'Trusted Payments app'], ['unknown', 'Not decided']]],
+    ['materials', 'Have you paid for materials that have not arrived?', [['none', 'None paid for early'], ['arrived', 'All arrived'], ['waiting', 'Some have not arrived'], ['unknown', SURE]]],
+    ['extras', 'Has there been extra work?', [['priced', 'Yes, priced in writing first'], ['unpriced', 'Yes, some with no written price'], ['unknown', 'No, or not sure']]]],
+  builder: [
+    ['references', 'Recent references', [['yes', 'Checked and good'], ['no', 'Refused'], ['unknown', 'Not checked']]],
+    ['insurance', 'Public liability insurance', [['yes', 'Seen the certificate'], ['no', 'Asked, none shown'], ['unknown', 'Not checked']]],
+    ['trader', 'Company or sole trader?', [['company', 'Limited company'], ['sole', 'Sole trader'], ['unknown', SURE]]]],
+  company: [
+    ['c-status', 'Company status', [['active', 'Active'], ['insolvent', 'Liquidation, administration or similar'], ['dissolved', 'Dissolved'], ['unknown', 'Not checked']]],
+    ['c-overdue', 'Is anything marked overdue?', [['no', 'No'], ['yes', 'Yes'], ['unknown', 'Not checked']]],
+    ['c-closed', 'Did its directors run other companies that became insolvent?', [['no', 'None found'], ['yes', 'Yes'], ['unknown', 'Not checked']]]],
+  agreement: [['contract', 'What do you have?', [['signed', 'Signed contract'], ['messages', 'Emails, messages or an accepted quote'], ['verbal', 'Spoken only'], ['none', 'Nothing agreed yet'], ['unknown', SURE]]]]
+};
+const BEHAVIOUR = [['asksEarly', 'Asked for money before the stage was finished'], ['missedDays', 'Missed days without telling me'], ['stopped', 'Has stopped turning up'], ['slowReplies', 'Replies more slowly than before'], ['pressure', 'Rushed me to decide or pay'], ['noAddress', 'I only have a mobile number or no full address']];
 
-document.querySelectorAll('[data-ex]').forEach(b=>b.addEventListener('click',()=>load(copy(EX[b.dataset.ex]),true)));
-$('clear').addEventListener('click',()=>{load(blank(),false);$('form').scrollIntoView()});
-$('undo').addEventListener('click',()=>{if(!prev)return;({d,example,quotes}=prev);prev=null;$('undo').hidden=true;fill();draw()});
-$('form').addEventListener('submit',e=>e.preventDefault());
-$('form').addEventListener('input',e=>{const t=e.target,s=t.dataset;if(t.id==='q')return;
-if(s.k)d.stages[s.i][s.k]=t.value;else if(s.b)d.behaviour[s.b]=t.checked;else if(s.t){d.terms[s.t]=t.value;delete quotes[s.t];t.parentNode.querySelector('q')?.remove()}
-else if(t.id.startsWith('c-')){d.company[t.id.slice(2)]=t.value;if(t.id==='c-closed')delete d.company.closedDetail}else d[t.id]=t.value;draw()});
-$('add').addEventListener('click',()=>{d.stages.push({name:'',price:'',paid:'',done:0});drawStages();draw();$(`s${d.stages.length-1}-name`).focus()});
-$('stages').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;prev={d:copy(d),example,quotes};$('undo').hidden=false;d.stages.splice(+b.dataset.del,1);if(!d.stages.length)d.stages=blank().stages;drawStages();draw()});
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(result.message);$('copied').textContent='Copied'}catch{getSelection().selectAllChildren($('message'));$('copied').textContent='Selected. Copy it with your keyboard.'}});
+// ---- A job, and the made-up examples ----
+const blank = () => ({ nation: 'ew', where: 'unknown', pay: 'unknown', trader: 'unknown', references: 'unknown', insurance: 'unknown', contract: 'unknown', timing: 'unknown', materials: 'unknown', extras: 'unknown', company: { status: 'unknown', overdue: 'unknown', closed: 'unknown', months: '' }, behaviour: {}, terms: {}, stages: [{ name: '', price: '', paid: '', done: 0 }] });
+const stage = (name, price, paid, done) => ({ name, price, paid, done });
+const terms = (...missing) => Object.fromEntries(E.TERMS.map(t => [t[0], missing.includes(t[0]) ? 'no' : 'yes']));
+const EXAMPLES = {
+  ahead: { ...blank(), where: 'home', pay: 'transfer', timing: 'dates', materials: 'waiting', trader: 'company', contract: 'messages', company: { status: 'active', overdue: 'no', closed: 'unknown', months: 19 }, behaviour: { missedDays: true }, terms: terms('dates', 'snagging', 'disputes', 'insurance'), stages: [stage('Strip out and prepare', 4000, 4000, 100), stage('Plumbing and electrics', 7000, 7000, 30), stage('Plastering', 5000, 2000, 0), stage('Kitchen and finish', 8000, 0, 0)] },
+  steady: { ...blank(), where: 'home', pay: 'credit', timing: 'finished', materials: 'none', trader: 'sole', contract: 'signed', references: 'yes', insurance: 'yes', terms: terms(), stages: [stage('Strip out and prepare', 3000, 3000, 100), stage('Tiling and plumbing', 5000, 3000, 80), stage('Fit bathroom', 4000, 0, 0)] },
+  start: { ...blank(), contract: 'none', stages: [stage('Groundwork', 9000, 0, 0), stage('Walls and roof', 18000, 0, 0), stage('Inside work', 11000, 0, 0)] }
+};
+let d = copy(EXAMPLES.ahead), example = true, quotes = {}, prev = null, result;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ d, example, quotes })); } catch {} };
+const read = id => id.startsWith('c-') ? d.company[id.slice(2)] : id.startsWith('t-') ? d.terms[id.slice(2)] || 'unknown' : d[id];
 
-// Company lookup needs server.js, which holds the Companies House key.
-const enableLookup=()=>{
-$('lookup').hidden=false;$('manual').textContent='Or fill these in yourself.';
-const api=async p=>{const r=await fetch(p),j=await r.json();if(!r.ok)throw Error(j.error);return j};
-$('find').addEventListener('click',async()=>{$('found').textContent='Looking…';try{const l=await api('/api/search?q='+encodeURIComponent($('q').value));$('found').textContent=l.length?'':'No company found.';
-for(const c of l){const b=document.createElement('button');b.type='button';b.style.margin='8px 8px 0 0';b.textContent=`${c.name} (${c.number}) ${c.address}`;b.addEventListener('click',async()=>{const forDeal=d;$('found').textContent='Checking the record…';try{const f=await api('/api/company?number='+encodeURIComponent(c.number));if(d!==forDeal)return;d.company=f;fill();draw();$('found').textContent=`Filled in from ${f.name}. Check it is the right company.`}catch(e){$('found').textContent=e.message}});$('found').append(b)}}catch(e){$('found').textContent=e.message}})}
+// ---- Drawing ----
+// Only touch the page when something changed, and keep open sections open.
+function put(el, html) {
+  if (el.shown === html) return;
+  const open = new Set([...el.querySelectorAll('details[open][data-k]')].map(x => x.dataset.k));
+  el.innerHTML = el.shown = html;
+  for (const x of el.querySelectorAll('details[data-k]')) if (open.has(x.dataset.k)) x.open = true;
+}
+const link = s => `<a href="${esc(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a>`;
+const sources = list => `<p class="fine">${list.length === 1 ? 'Source' : 'Sources'}: ${list.map(link).join(', ')}</p>`;
+const sendable = s => s.say ? `<p class="message">${esc(s.say)}</p><button type="button" class="btn" data-copy="${esc(s.id)}">Copy this message</button>` : '';
+const step = s => `<p>${esc(s.body)}</p>${sendable(s)}${sources(s.sources)}`;
+const fold = (key, title, body) => `<details class="fold" data-k="${esc(key)}"><summary><span><b>${esc(title)}</b></span></summary>${body}</details>`;
+const question = ([id, title, options], quote) => `<fieldset class="ask"><legend>${esc(title)}</legend><div class="chips">${options.map(([v, t]) => `<label><input type="radio" name="${id}" value="${v}"${read(id) === v ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>${quote ? `<q>${esc(quote)}</q>` : ''}</fieldset>`;
 
-// Comments and company lookup need the server. If it is missing or switched off, the check still works.
-const KINDS={helpful:'Seemed right','too-worried':'Seemed too worried','too-calm':'Missed a real problem',idea:'Idea'},MINE='builder-risk-comments-1';
-const mine=()=>{try{return JSON.parse(localStorage.getItem(MINE))||{}}catch{return{}}},keep=o=>{try{localStorage.setItem(MINE,JSON.stringify(o))}catch{}};
-async function call(path,method='GET',body){const r=await fetch(path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body&&JSON.stringify(body)}),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'That did not work. Try again later.');return j}
-async function drawComments(){const list=await call('/api/comments'),own=mine();
-const shown=list.map(c=>({...c,live:true})),seen=new Set(list.map(c=>c.id));for(const[id,c]of Object.entries(own))if(!seen.has(id))shown.unshift({id,...c});
-$('clist').innerHTML=shown.map(c=>`<li><p class="small">${esc(KINDS[c.kind]||'Comment')}${c.live?'':'. Yours, not public yet'}</p><p class="said">${esc(c.body)}</p>${own[c.id]?`<button type="button" data-gone="${esc(c.id)}">Delete my comment</button>`:''}</li>`).join('')||'<li>No comments yet.</li>'}
-$('cform').addEventListener('submit',async e=>{e.preventDefault();const kind=$('kind').value,body=$('body').value.trim();if(!body){$('cmsg').textContent='Write a comment first.';return}
-$('send').disabled=true;$('cmsg').textContent='Sending…';
-try{const about=!example&&$('attach').checked?{level:result.level,signs:result.signs.map(s=>s.id)}:null;
-const c=await call('/api/comments','POST',{kind,body,about,website:$('website').value});keep({...mine(),[c.id]:{kind,body,token:c.token}});$('body').value='';$('cmsg').textContent='Thank you. It will appear once it has been checked.';await drawComments().catch(()=>{})}
-catch(x){$('cmsg').textContent=x.message}finally{$('send').disabled=false}});
-$('clist').addEventListener('click',async e=>{const id=e.target.dataset?.gone;if(!id)return;e.target.disabled=true;const own=mine();
-try{await call('/api/comments/'+id,'DELETE',{token:own[id].token});delete own[id];keep(own);$('cmsg').textContent='Your comment was deleted.';await drawComments()}catch(x){$('cmsg').textContent=x.message;e.target.disabled=false}});
-call('/api/features').then(f=>{if(f.lookup)enableLookup();if(f.comments)return drawComments().then(()=>{$('comments').hidden=false})}).catch(()=>{});
+function drawQuestions() {
+  for (const box of document.querySelectorAll('[data-group]')) put(box, QUESTIONS[box.dataset.group].map(q => question(q)).join(''));
+  $('terms').innerHTML = E.TERMS.map(([k, t]) => question(['t-' + k, t, [['yes', 'Covered'], ['no', 'Missing'], ['unknown', 'Not checked']]], quotes[k])).join('');
+  $('behaviour').innerHTML = BEHAVIOUR.map(([k, t]) => `<label class="tick"><input type="checkbox" data-b="${k}"${d.behaviour[k] ? ' checked' : ''}><span>${t}</span></label>`).join('');
+  $('c-months').value = d.company.months;
+  for (const box of document.querySelectorAll('[data-group]')) box.shown = null;
+}
 
-// Installing. Android offers a prompt. On iPhone the person adds it from the Share menu.
-if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-let ask=null;const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-$('add-home').hidden=true;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false;$('add-home').hidden=false});
-$('add-home').addEventListener('click',async()=>{if(!ask)return;const p=ask;ask=null;p.prompt();await p.userChoice;$('install').hidden=true});
-addEventListener('appinstalled',()=>{$('install').hidden=true});
-if(!installed&&/iPhone|iPad|iPod/.test(navigator.userAgent)){$('install').hidden=false;$('ios').hidden=false}
+const stageHead = (s, value) => {
+  const ahead = Math.max(0, s.paid - s.finished);
+  const [cls, text] = !s.price ? ['none', 'No price yet'] : ahead ? ['over', `${gbp(ahead)} ahead`] : s.done >= 100 ? ['done', 'Finished'] : s.done > 0 ? ['none', 'Under way'] : ['none', 'Not started'];
+  return `<span class="top"><b>${esc(s.name === 'Unnamed stage' ? 'New stage' : s.name)}</b><b class="state ${cls}">${text}</b></span>${Drawing.bricks(s, value)}<span class="foot"><span>${s.price ? `${gbp(s.paid)} paid of ${gbp(s.price)}` : 'Open this to add a price'}</span>${s.price ? `<span>${Math.round(s.done)}% built</span>` : ''}</span>`;
+};
+function drawStages(open = -1) {
+  $('stages').innerHTML = d.stages.map((s, i) => `<details class="card stage"${i === open ? ' open' : ''}><summary></summary><div class="edit">
+<label class="lab wide">Stage name<input data-i="${i}" data-k="name" value="${esc(s.name)}" placeholder="For example, plastering" autocomplete="off"></label>
+<label class="lab">Price £<input data-i="${i}" data-k="price" type="number" min="0" inputmode="decimal" value="${esc(s.price)}"></label>
+<label class="lab">Paid so far £<input data-i="${i}" data-k="paid" type="number" min="0" inputmode="decimal" value="${esc(s.paid)}"></label>
+<label class="lab wide">How much is built?<output>${esc(s.done)}%</output><input data-i="${i}" data-k="done" type="range" min="0" max="100" step="5" value="${esc(s.done)}"></label>
+<button type="button" class="link wide" data-del="${i}">Remove this stage</button></div></details>`).join('');
+}
 
-let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
-if(s&&s.d){const b=blank();d={...b,...s.d,company:{...b.company,...s.d.company}};example=!!s.example}
-fill();draw();
+function drawProgress() {
+  const left = ids => ids.filter(id => read(id) === 'unknown').length;
+  const note = (id, text) => { $(id).querySelector('summary small').textContent = text; };
+  const count = n => n ? `${n} not answered` : 'All answered';
+  const builder = QUESTIONS.builder.map(q => q[0]).concat(d.trader === 'company' ? QUESTIONS.company.map(q => q[0]) : []);
+  const agreement = ['contract'].concat(['messages', 'signed'].includes(d.contract) ? E.TERMS.map(t => 't-' + t[0]) : []);
+  // "No, or not sure" is a full answer for extra work, so it is not counted as missing.
+  note('g-job', count(left(['where']))); note('g-money', count(left(['timing', 'pay', 'materials'])));
+  note('g-builder', count(left(builder))); note('g-agreement', count(left(agreement)));
+  const ticked = Object.values(d.behaviour).filter(Boolean).length;
+  note('g-so-far', ticked ? `${ticked} ticked` : 'Nothing ticked');
+}
+
+function draw() {
+  result = E.assess(d);
+  const r = result, m = r.money, empty = !m.price;
+  $('job').textContent = example ? 'Made-up example' : 'My job'; $('own').hidden = !example;
+  $('level').textContent = empty ? 'Start with your payments' : { high: 'High risk', medium: 'Some risk', low: 'Low risk so far', unsure: 'Not enough checked' }[r.level];
+  $('reason').textContent = empty ? 'Add each stage, what it costs and what you have paid.' : m.ahead ? 'You have paid for more than has been built.' : r.reason;
+  put($('house'), Drawing.house(m));
+
+  const now = r.steps.filter(s => s.when === 'now');
+  // "Keep paying only for finished stages" is a habit, not a task. Lead with something to do when there is one.
+  if (now[0]?.id === 'stages') { const i = now.findIndex(s => s.say); if (i > 0) now.unshift(...now.splice(i, 1)); }
+  const first = now[0];
+  put($('first'), empty ? '<a class="next" href="#payments"><span><b>Add your first stage</b>It takes about a minute</span></a>'
+    : first ? `<h2>Do this first</h2><a class="next" href="#advice"><span><b>${esc(first.title)}</b>${first.say ? 'There is a message you can copy' : 'See how'}</span></a>` : '');
+  const n = l => r.signs.filter(s => s.level === l).length, real = n('high') + n('medium'), notes = n('note');
+  $('signs-title').textContent = real ? plural(real, 'warning sign') : 'No warning signs so far';
+  $('signs-sum').textContent = [n('high') && `${n('high')} serious`, n('medium') && `${n('medium')} medium`, notes && plural(notes, 'smaller point')].filter(Boolean).join(', ') || 'Based on what you entered';
+  put($('signs'), r.signs.map(s => `<li class="${s.level}"><span class="tag">${{ high: 'Serious', medium: 'Medium', note: 'Smaller point' }[s.level]}</span><h3>${esc(s.title)}</h3><p>${esc(s.evidence)}</p><p class="fine">${esc(s.why)}</p></li>`).join('') || '<li>None in what you entered.</li>');
+  $('unknown-title').textContent = plural(r.unknown.length, 'thing') + ' still to check'; $('unknown-fold').hidden = !r.unknown.length;
+  put($('unknown'), r.unknown.map(u => `<li>${esc(u)}</li>`).join(''));
+
+  const value = Drawing.brickValue(m.stages);
+  $('brick-key').textContent = empty ? 'Add each stage, what it costs and what you have paid.' : `Each brick is ${gbp(value)}. ${m.stages.some(s => s.paid > s.finished) ? 'Striped bricks are paid for but not built.' : 'Solid bricks are built.'}`;
+  document.querySelectorAll('.stage>summary').forEach((el, i) => put(el, stageHead(m.stages[i], value)));
+
+  $('company').hidden = d.trader !== 'company'; $('agreement').hidden = !['messages', 'signed'].includes(d.contract);
+  $('checks-sum').textContent = r.unknown.length ? `${plural(r.unknown.length, 'thing')} still to check. More answers make the result more certain.` : 'Everything on the list has an answer.';
+  drawProgress();
+
+  put($('now-first'), first ? `<h2>${esc(first.title)}</h2>${step(first)}` : '');
+  $('after').hidden = now.length < 2;
+  put($('now'), now.slice(1).map(s => fold(s.id, s.title, step(s))).join(''));
+  const c = r.contract;
+  put($('know'), fold('contract', c.title, `<p>${esc(c.short)}</p><ul class="dots">${c.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p>${esc(c.not)}</p><p>${esc(c.example)}</p>${sources(c.sources)}`)
+    + r.steps.filter(s => s.when === 'know').map(s => fold(s.id, s.title, step(s))).join('')
+    + (now.some(s => s.id === 'write-it-down') ? '' : fold('record', 'A message that sums up your agreement', `<p>Fill in the blanks and change anything that does not match what you agreed.</p>${sendable({ id: 'record', say: r.message })}`)));
+  $('attach-row').hidden = example;
+  save();
+}
+
+// ---- Moving between tabs ----
+const VIEWS = ['result', 'payments', 'checks', 'advice'];
+function show(view, focus) {
+  if (!VIEWS.includes(view)) view = 'result';
+  document.body.dataset.view = view;
+  for (const a of document.querySelectorAll('.tabs a')) a.hash === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  if (focus) { scrollTo(0, 0); $(view).querySelector('h1').focus({ preventScroll: true }); }
+}
+function go(view) {
+  try { if (location.hash !== '#' + view) history.pushState(null, '', '#' + view); } catch {}
+  show(view, true);
+}
+addEventListener('popstate', () => show(location.hash.slice(1), true));
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (a) { e.preventDefault(); go(a.hash.slice(1)); }
+});
+
+// ---- Changing answers ----
+let toastTimer;
+function toast(text, undo) {
+  $('toast-text').textContent = text; $('undo').hidden = !undo; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 10000 : 3000);
+}
+const remember = () => { prev = { d: copy(d), example, quotes }; };
+function redraw(open) { drawQuestions(); drawStages(open); draw(); }
+function load(next, isExample) {
+  remember(); d = next; example = isExample; quotes = {}; $('found').textContent = '';
+  redraw(isExample ? -1 : 0); $('menu').close(); toast(isExample ? 'Showing an example.' : 'Started a new check.', true);
+}
+const startOwn = () => { load(blank(), false); go('payments'); };
+$('own').addEventListener('click', startOwn); $('clear').addEventListener('click', startOwn);
+document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => { load(copy(EXAMPLES[b.dataset.ex]), true); go('result'); }));
+$('undo').addEventListener('click', () => { if (!prev) return; ({ d, example, quotes } = prev); prev = null; $('toast').hidden = true; redraw(); });
+$('open-menu').addEventListener('click', () => $('menu').showModal());
+$('close-menu').addEventListener('click', () => $('menu').close());
+$('menu').addEventListener('click', e => { if (e.target === $('menu')) $('menu').close(); });
+
+$('form').addEventListener('submit', e => e.preventDefault());
+$('form').addEventListener('input', e => {
+  const t = e.target, id = t.name || t.id;
+  if (t.dataset.b) d.behaviour[t.dataset.b] = t.checked;
+  else if (id.startsWith('t-')) { d.terms[id.slice(2)] = t.value; delete quotes[id.slice(2)]; t.closest('.ask').querySelector('q')?.remove(); }
+  else if (id.startsWith('c-')) { d.company[id.slice(2)] = t.value; if (id === 'c-closed') delete d.company.closedDetail; }
+  else if (id in d) d[id] = t.value;
+  else return;
+  draw();
+});
+$('stages').addEventListener('input', e => {
+  const { i, k } = e.target.dataset;
+  d.stages[i][k] = e.target.value;
+  if (k === 'done') e.target.parentNode.querySelector('output').textContent = e.target.value + '%';
+  draw();
+});
+$('add').addEventListener('click', () => {
+  d.stages.push(stage('', '', '', 0)); drawStages(d.stages.length - 1); draw();
+  $('stages').lastElementChild.querySelector('input').focus();
+});
+$('stages').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  remember(); d.stages.splice(+b.dataset.del, 1); if (!d.stages.length) d.stages = blank().stages;
+  drawStages(); draw(); toast('Stage removed.', true); $('add').focus();
+});
+$('advice').addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const text = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(text.textContent); toast('Copied. Fill in any blanks before you send it.'); }
+  catch { getSelection().selectAllChildren(text); toast('Selected. Now copy it.'); }
+});
+
+// ---- Things that need the server. If it is missing or switched off, the check still works. ----
+async function call(path, method = 'GET', body) {
+  const r = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(j.error || 'That did not work. Try again later.');
+  return j;
+}
+function enableLookup() {
+  $('lookup').hidden = false; $('manual').textContent = 'Or fill these in yourself.';
+  $('find').addEventListener('click', async () => {
+    $('found').textContent = 'Looking…';
+    try {
+      const list = await call('/api/search?q=' + encodeURIComponent($('q').value));
+      $('found').textContent = list.length ? '' : 'No company found.';
+      for (const c of list) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn quiet'; b.textContent = `${c.name} (${c.number}) ${c.address}`;
+        b.addEventListener('click', async () => {
+          const forDeal = d; $('found').textContent = 'Checking the record…';
+          try { const f = await call('/api/company?number=' + encodeURIComponent(c.number)); if (d !== forDeal) return; d.company = f; drawQuestions(); draw(); $('found').textContent = `Filled in from ${f.name}. Check it is the right company.`; }
+          catch (x) { $('found').textContent = x.message; }
+        });
+        $('found').append(b);
+      }
+    } catch (x) { $('found').textContent = x.message; }
+  });
+}
+const KINDS = { helpful: 'Seemed right', 'too-worried': 'Seemed too worried', 'too-calm': 'Missed a real problem', idea: 'Idea' }, MINE = 'builder-risk-comments-1';
+const mine = () => { try { return JSON.parse(localStorage.getItem(MINE)) || {}; } catch { return {}; } }, keep = o => { try { localStorage.setItem(MINE, JSON.stringify(o)); } catch {} };
+async function drawComments() {
+  const list = await call('/api/comments'), own = mine(), seen = new Set(list.map(c => c.id)), shown = list.map(c => ({ ...c, live: true }));
+  for (const [id, c] of Object.entries(own)) if (!seen.has(id)) shown.unshift({ id, ...c });
+  $('clist').innerHTML = shown.map(c => `<li><b>${esc(KINDS[c.kind] || 'Comment')}</b>${c.live ? '' : ' (yours, not public yet)'}<p class="said">${esc(c.body)}</p>${own[c.id] ? `<button type="button" class="link" data-gone="${esc(c.id)}">Delete my comment</button>` : ''}</li>`).join('') || '<li>No comments yet.</li>';
+}
+$('cform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const kind = $('cform').elements.kind.value, body = $('body').value.trim();
+  if (!body) { $('cmsg').textContent = 'Write a comment first.'; return; }
+  $('send').disabled = true; $('cmsg').textContent = 'Sending…';
+  try {
+    const about = !example && $('attach').checked ? { level: result.level, signs: result.signs.map(s => s.id) } : null;
+    const c = await call('/api/comments', 'POST', { kind, body, about, website: $('website').value });
+    keep({ ...mine(), [c.id]: { kind, body, token: c.token } }); $('body').value = ''; $('cmsg').textContent = 'Thank you. It will appear once it has been checked.';
+    await drawComments().catch(() => {});
+  } catch (x) { $('cmsg').textContent = x.message; } finally { $('send').disabled = false; }
+});
+$('clist').addEventListener('click', async e => {
+  const id = e.target.dataset?.gone; if (!id) return;
+  e.target.disabled = true; const own = mine();
+  try { await call('/api/comments/' + id, 'DELETE', { token: own[id].token }); delete own[id]; keep(own); $('cmsg').textContent = 'Your comment was deleted.'; await drawComments(); }
+  catch (x) { $('cmsg').textContent = x.message; e.target.disabled = false; }
+});
+call('/api/features').then(f => { if (f.lookup) enableLookup(); if (f.comments) return drawComments().then(() => { $('comments').hidden = false; }); }).catch(() => {});
+
+// ---- Installing. Android offers a prompt. On iPhone the person adds it from the Share menu. ----
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+let ask = null;
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = false; $('add-home').hidden = false; });
+$('add-home').addEventListener('click', async () => { if (!ask) return; const p = ask; ask = null; p.prompt(); await p.userChoice; $('install').hidden = true; });
+addEventListener('appinstalled', () => { $('install').hidden = true; });
+if (!installed && /iPhone|iPad|iPod/.test(navigator.userAgent)) { $('install').hidden = false; $('ios').hidden = false; }
+
+// Lets another script fill in the agreement points, such as a contract reader. Each answer needs the words it came from.
+window.BuilderCheck = {
+  job: () => d,
+  setTerms(found) { quotes = {}; for (const [k, x] of Object.entries(found)) { d.terms[k] = x.value; if (x.quote) quotes[k] = x.quote; } drawQuestions(); draw(); }
+};
+
+// ---- Start ----
+let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
+if (s && s.d) { const b = blank(); d = { ...b, ...s.d, company: { ...b.company, ...s.d.company } }; example = !!s.example; quotes = s.quotes || {}; }
+redraw(d.stages.length === 1 && !d.stages[0].price ? 0 : -1);
+show(location.hash.slice(1));
 }

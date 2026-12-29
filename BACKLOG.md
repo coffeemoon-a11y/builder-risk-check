@@ -9,7 +9,6 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 3. **Check hosting set-up** against current Cloudflare guidance, and write the release steps.
 4. **Accessibility check** against WCAG 2.2 AA: keyboard, screen reader names, contrast and text size.
 5. **Reminder before a payment**, as a calendar file, so no account or server is needed.
-6. **Shorter page on a phone.** Put the result, the signs and the form in an easier order.
 
 ## Waiting
 
@@ -20,4 +19,5 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## Done
 
+- 29 December 2026: new design. Four short tabs instead of one long page, a house drawing that shows what is built and what is only paid for, tap buttons instead of dropdown lists, and short messages to copy.
 - 29 December 2026: home screen install, offline use, signs for payment timing, missing materials and unpriced extras, an insurance reminder, comments with checking, and suggested rule changes.

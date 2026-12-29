@@ -1,6 +1,6 @@
 // Keeps the check working with no signal. The network wins when it is there, so an update is never missed.
-const CACHE = 'builder-check-1';
-const SHELL = ['/', '/style.css', '/engine.js', '/app.js', '/privacy', '/manifest.webmanifest', '/fonts/archivo.woff2', '/icons/icon-192.png'];
+const CACHE = 'builder-check-2';
+const SHELL = ['/', '/style.css', '/engine.js', '/house.js', '/app.js', '/privacy', '/manifest.webmanifest', '/fonts/figtree.woff2', '/fonts/gabarito.woff2', '/icons/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

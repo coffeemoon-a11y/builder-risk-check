@@ -25,7 +25,8 @@ One serious sign, or three medium ones, means high risk. If too much is unchecke
 | Path | Job |
 |---|---|
 | `public/engine.js` | Rules, cut-offs, legal text and sources |
-| `public/app.js`, `index.html`, `style.css` | The page |
+| `public/app.js`, `index.html`, `style.css` | The four tabs: Result, Payments, Checks and Advice |
+| `public/house.js` | The house and brick drawings |
 | `public/sw.js`, `manifest.webmanifest` | Offline use and home screen install |
 | `public/admin.html`, `admin.js` | Where comments are checked |
 | `src/worker.mjs` | Comments and company lookup, on Cloudflare Workers |
@@ -53,4 +54,4 @@ Add `COMPANIES_HOUSE_KEY=...` to `.dev.vars` to try company lookup. Comments are
 - It has been tried in a phone-sized Chrome window, not yet on a real iPhone or Android phone.
 - Legal content was checked against the linked sources in December 2026, not by a solicitor.
 
-The typeface is Archivo, under the Open Font License in `public/fonts/OFL.txt`.
+The typefaces are Gabarito and Figtree, under the Open Font License in `public/fonts/OFL.txt`.

@@ -92,3 +92,13 @@ test('a large payment still to come asks for the insurance end date', () => {
 test('every step links to a source', () => {
   for (const nation of ['ew', 'sc', 'ni']) for (const s of E.assess(good({ nation, timing: 'dates', materials: 'waiting', extras: 'unpriced', contract: 'verbal', pay: 'transfer' })).steps) assert.ok(s.sources.length && s.sources.every(x => x && /^https:/.test(x[1])), s.id);
 });
+
+test('messages to copy name the stage that is furthest ahead, and never blame the builder', () => {
+  const r = E.assess({ timing: 'dates', materials: 'waiting', extras: 'unpriced', behaviour: { stopped: true }, stages: [{ name: 'Roof', price: 1000, paid: 500, done: 40 }, { name: 'Plastering', price: 5000, paid: 3000, done: 0 }] });
+  const say = Object.fromEntries(r.steps.filter(s => s.say).map(s => [s.id, s.say]));
+  assert.match(say['catch-up'], /“Plastering” stage/);
+  for (const id of ['restart', 'retime', 'materials', 'extras', 'write-it-down']) assert.ok(say[id], id);
+  assert.doesNotMatch(Object.values(say).join(' '), /scam|fraud|rogue|dishonest/i);
+  const unnamed = E.assess({ stages: [{ name: '', price: 1000, paid: 900, done: 0 }] }).steps.find(s => s.id === 'catch-up').say;
+  assert.match(unnamed, /the work I have already paid for/);
+});

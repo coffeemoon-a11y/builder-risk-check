@@ -152,30 +152,40 @@
 
   function protect(deal, m, signs) {
     const has = id => signs.some(s => s.id === id), out = [], n = NATIONS[deal.nation] || NATIONS.ew;
-    const step = (id, when, title, body, src) => out.push({ id, when, title, body, sources: src.map(k => SOURCES[k]) });
+    // say is a short message the homeowner can copy and send for that step.
+    const step = (id, when, title, body, src, say) => out.push({ id, when, title, body, sources: src.map(k => SOURCES[k]), ...(say ? { say } : {}) });
+    const behind = m.stages.filter(s => s.paid > s.finished).sort((a, b) => (b.paid - b.finished) - (a.paid - a.finished))[0];
+    const work = behind && behind.name !== 'Unnamed stage' ? `the “${behind.name}” stage` : 'the work I have already paid for';
     const before = deal.nation === 'sc' ? 'caBeforeSc' : deal.nation === 'ni' ? 'ni' : 'caBefore';
 
     if (has('insolvent') || has('dissolved')) step('stop-company', 'now', 'Pay nothing more until you know who you are dealing with',
       `Ask for the exact legal name on your agreement and check it on the register. Then get advice from ${n.help}.`, ['ch']);
     if (has('stopped')) step('restart', 'now', 'Write to the builder with a clear deadline',
-      'List what is unfinished and give a reasonable date to return. Take dated photos. You usually have to give the builder a chance to put things right before you bring someone else in.', ['caProblem']);
+      'List what is unfinished and give a reasonable date to return. Take dated photos. You usually have to give the builder a chance to put things right before you bring someone else in.', ['caProblem'],
+      'Hello, work on my home has stopped and some of it is unfinished: ________. Please tell me in writing when you will be back, and finish it by ________. I am keeping dated photos and notes.');
     if (m.ahead > 0) step('catch-up', 'now', `Ask for the work to catch up before the next payment`,
-      `Finished work is ${gbp(m.ahead)} behind what you have paid. Propose in writing that the next payment follows a named finished stage. If your agreement says a payment is already due, get advice before you refuse it, because holding it back could put you in breach.`, [before]);
+      `Finished work is ${gbp(m.ahead)} behind what you have paid. Propose in writing that the next payment follows a named finished stage. If your agreement says a payment is already due, get advice before you refuse it, because holding it back could put you in breach.`, [before],
+      `Hello, before the next payment I would like ${work} to be finished, and for us to look at it together. Can you tell me when that will be?`);
     else if (m.price) step('stages', 'now', 'Keep paying only for finished stages',
       `You are not paid ahead, which is the strongest protection you have. ${m.due > 0 ? `Finished work not yet paid for comes to ${gbp(m.due)}. ` : ''}Look at each stage before you release its payment.`, [before]);
 
     if (has('date-payments') || has('before-payments')) step('retime', 'now', 'Ask to tie each payment to a finished stage',
-      'Suggest a short list of stages, with the price of each, paid once you have both looked at the finished work. Agree the change in writing.', [before]);
+      'Suggest a short list of stages, with the price of each, paid once you have both looked at the finished work. Agree the change in writing.', [before],
+      'Hello, I would like each payment to follow a finished stage, once we have both looked at it. Could you send me a short list of the stages that are left, with a price for each?');
     if (has('materials')) step('materials', 'now', 'Ask for proof of the order',
-      'Ask for the supplier’s order confirmation or receipt, and the delivery date. For later materials, offer to buy them yourself, so that you own them if something goes wrong.', ['caBefore']);
+      'Ask for the supplier’s order confirmation or receipt, and the delivery date. For later materials, offer to buy them yourself, so that you own them if something goes wrong.', ['caBefore'],
+      'Hello, could you send me the supplier’s order confirmation or receipt for the materials I have paid for, and the delivery date?');
     if (has('extras')) step('extras', 'now', 'Get a written price for the extra work',
-      'Ask what each extra costs and what it includes, and agree it in writing before any more is done.', [before]);
+      'Ask what each extra costs and what it includes, and agree it in writing before any more is done.', [before],
+      'Hello, could you send me a written price for the extra work, and what it includes, before any more of it is done?');
     const next = m.stages.reduce((t, s) => Math.max(t, s.price - s.paid), 0);
     if (deal.insurance === 'yes' && m.price && next / m.price >= LIMITS.bigPayment) step('insurance-again', 'now', 'Check the insurance will last until the work ends',
-      `You have a payment of up to ${gbp(next)} still to come. Look at the end date on the certificate before you pay it, and ask for a new one if it runs out first.`, ['caBefore']);
+      `You have a payment of up to ${gbp(next)} still to come. Look at the end date on the certificate before you pay it, and ask for a new one if it runs out first.`, ['caBefore'],
+      'Hello, could you send me your current public liability insurance certificate? I would like to check it covers the rest of the job.');
 
     if (deal.contract !== 'signed') step('write-it-down', 'now', deal.contract === 'messages' ? 'Pull your messages into one clear agreement' : 'Get the agreement in writing',
-      'Send the message below and ask the builder to reply “agreed”. A signed contract is better for a large job.', [before]);
+      'Send the message below and ask the builder to reply “agreed”. A signed contract is better for a large job.', [before],
+      draftMessage(deal, m));
     if (deal.pay !== 'credit') step('credit', 'now', 'Put at least part of the price on a credit card',
       m.price > 30000
         ? 'If one item or contract costs more than £100 and up to £30,000, the card company can be liable with the builder, even if you paid only part by card. Your total is above £30,000, so a single contract for the whole job would fall outside section 75. Pay the builder directly, not through a middleman.'
