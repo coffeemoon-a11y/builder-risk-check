@@ -11,6 +11,7 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## Waiting
 
+- **From the review, for the owner to decide:** who the app is for first, whether a large sum paid ahead should raise the risk, how much help to give once a builder has gone, private or public comments, and what to measure.
 - **Release:** needs a hosting account and the owner's yes.
 - **Live company lookup:** needs a free Companies House key.
 - **Reading a contract with AI:** left out because each use costs money. It needs a spending cap and an accuracy test first.
@@ -18,6 +19,7 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## Done
 
+- 29 December 2026: fixes from an independent review. An example no longer replaces a saved job, the survey carries on where it stopped, the headline leads with the most urgent fact, a paid figure above the price is questioned, and advice changes when a job is finished or fully paid.
 - 29 December 2026: a list of what finished looks like for ten kinds of stage, with sources, ticks and a message about what is left.
 - 29 December 2026: a survey that asks one short question per screen, then shows the result.
 - 29 December 2026: new design. Four short tabs instead of one long page, a house drawing that shows what is built and what is only paid for, tap buttons instead of dropdown lists, and short messages to copy.

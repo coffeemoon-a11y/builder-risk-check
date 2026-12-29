@@ -102,3 +102,27 @@ test('messages to copy name the stage that is furthest ahead, and never blame th
   const unnamed = E.assess({ stages: [{ name: '', price: 1000, paid: 900, done: 0 }] }).steps.find(s => s.id === 'catch-up').say;
   assert.match(unnamed, /the work I have already paid for/);
 });
+
+test('the headline leads with the most urgent fact and never contradicts the level', () => {
+  const good = { timing: 'finished', contract: 'signed', references: 'yes', insurance: 'yes', trader: 'sole', terms: Object.fromEntries(E.TERMS.map(t => [t[0], 'yes'])) };
+  const small = E.assess({ ...good, stages: [{ price: 100000, paid: 9900, done: 0 }] });
+  assert.equal(small.level, 'low'); assert.match(small.headline, /£9,900 ahead, which is under 10%/);
+  const bust = E.assess({ trader: 'company', company: { status: 'insolvent' }, stages: [{ price: 20000, paid: 10000, done: 0 }] });
+  assert.match(bust.headline, /insolvency process\. You are £10,000 ahead/);
+  assert.equal(E.assess({ behaviour: { stopped: true }, stages: [] }).level, 'medium');
+  assert.doesNotMatch(E.assess({ behaviour: { stopped: true }, stages: [] }).signs[0].evidence, /not paid ahead/);
+});
+test('advice about future payments stops when nothing is left to pay', () => {
+  const ids = deal => E.assess(deal).steps.map(s => s.id), full = { pay: 'transfer', timing: 'dates' };
+  const done = ids({ ...full, stages: [{ price: 15000, paid: 15000, done: 100 }] });
+  assert.ok(done.includes('wrap-up'));
+  for (const id of ['stages', 'credit', 'trusted', 'snagging', 'retime', 'write-it-down']) assert.ok(!done.includes(id), id);
+  const gone = ids({ ...full, behaviour: { stopped: true }, stages: [{ price: 20000, paid: 20000, done: 50 }] });
+  assert.ok(gone.includes('restart') && gone.includes('catch-up') && !gone.includes('credit'));
+  assert.ok(ids({ stages: [{ price: 15000, paid: 9000, done: 100 }] }).includes('wrap-up'));
+});
+test('someone who paid by credit card and was left is pointed to the card company', () => {
+  const ids = (pay, price) => E.assess({ pay, behaviour: { stopped: true }, stages: [{ price, paid: price, done: 50 }] }).steps.map(s => s.id);
+  assert.ok(ids('credit', 20000).includes('card-claim'));
+  assert.ok(!ids('transfer', 20000).includes('card-claim') && !ids('credit', 40000).includes('card-claim'));
+});

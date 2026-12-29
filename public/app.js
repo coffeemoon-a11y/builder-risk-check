@@ -36,8 +36,9 @@ const EXAMPLES = {
   steady: { ...blank(), where: 'home', pay: 'credit', timing: 'finished', materials: 'none', trader: 'sole', contract: 'signed', references: 'yes', insurance: 'yes', terms: terms(), stages: [stage('Strip out and prepare', 3000, 3000, 100), stage('Tiling and plumbing', 5000, 3000, 80), stage('Fit bathroom', 4000, 0, 0)] },
   start: { ...blank(), contract: 'none', stages: [stage('Groundwork', 9000, 0, 0), stage('Walls and roof', 18000, 0, 0), stage('Inside work', 11000, 0, 0)] }
 };
-let d = copy(EXAMPLES.ahead), example = true, quotes = {}, prev = null, result;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ d, example, quotes })); } catch {} };
+// While an example is showing, the person's own job waits in mine, so an example can never replace it.
+let d = copy(EXAMPLES.ahead), example = true, quotes = {}, mine = null, prev = null, result;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ d, example, quotes, mine })); } catch {} };
 const read = id => id.startsWith('c-') ? d.company[id.slice(2)] : id.startsWith('t-') ? d.terms[id.slice(2)] || 'unknown' : d[id];
 
 // ---- Drawing ----
@@ -65,7 +66,7 @@ function drawQuestions() {
 
 const stageHead = (s, value) => {
   const ahead = Math.max(0, s.paid - s.finished);
-  const [cls, text] = !s.price ? ['none', 'No price yet'] : ahead ? ['over', `${gbp(ahead)} ahead`] : s.done >= 100 ? ['done', 'Finished'] : s.done > 0 ? ['none', 'Under way'] : ['none', 'Not started'];
+  const [cls, text] = !s.price ? ['none', 'No price yet'] : s.paid > s.price ? ['over', `${gbp(s.paid - s.price)} over the price`] : ahead ? ['over', `${gbp(ahead)} ahead`] : s.done >= 100 ? ['done', 'Finished'] : s.done > 0 ? ['none', 'Under way'] : ['none', 'Not started'];
   return `<span class="top"><b>${esc(s.name === 'Unnamed stage' ? (d.stages.length === 1 ? 'The whole job' : 'New stage') : s.name)}</b><b class="state ${cls}">${text}</b></span>${Drawing.bricks(s, value)}<span class="foot"><span>${s.price ? `${gbp(s.paid)} paid of ${gbp(s.price)}` : 'Open this to add a price'}</span>${s.price ? `<span>${Math.round(s.done)}% built</span>` : ''}</span>`;
 };
 function drawStages(open = -1) {
@@ -103,17 +104,19 @@ function drawProgress() {
 
 function draw() {
   result = E.assess(d);
-  const r = result, m = r.money, empty = !m.price;
-  $('own').hidden = !example;
+  // Without a price there is no money result, but a serious answer still has to show.
+  const r = result, m = r.money, empty = !m.price && !['high', 'medium'].includes(r.level);
+  $('own').hidden = !example; $('own').textContent = mine ? 'Back to my job' : 'Check my job';
+  $('carry-on').hidden = example || !d.at || empty;
   $('level').textContent = empty ? 'No result yet' : { high: 'High risk', medium: 'Some risk', low: 'Low risk so far', unsure: 'Not enough checked' }[r.level];
-  $('reason').textContent = empty ? 'The price and what you have paid are needed first.' : m.ahead ? 'You have paid for more than has been built.' : r.reason;
+  $('reason').textContent = empty ? 'The price and what you have paid are needed first.' : r.headline;
   put($('house'), Drawing.house(m));
 
   const now = r.steps.filter(s => s.when === 'now');
   // "Keep paying only for finished stages" is a habit, not a task. Lead with something to do when there is one.
   if (now[0]?.id === 'stages') { const i = now.findIndex(s => s.say); if (i > 0) now.unshift(...now.splice(i, 1)); }
   const first = now[0];
-  put($('first'), empty ? '<a class="next" href="#q-price"><span><b>Answer the questions</b>One at a time, and you can skip any</span></a>'
+  put($('first'), empty ? '<a class="next" href="#q-' + (d.at || 'price') + '"><span><b>' + (d.at ? 'Carry on with the questions' : 'Answer the questions') + '</b>One at a time, and you can skip any</span></a>'
     : first ? `<h2>Do this first</h2><a class="next" href="#advice"><span><b>${esc(first.title)}</b>${first.say ? 'There is a message you can copy' : 'See how'}</span></a>` : '');
   const n = l => r.signs.filter(s => s.level === l).length, real = n('high') + n('medium'), notes = n('note');
   $('signs-title').textContent = real ? plural(real, 'warning sign') : 'No warning signs so far';
@@ -123,8 +126,8 @@ function draw() {
   put($('unknown'), r.unknown.map(u => `<li>${esc(u)}</li>`).join(''));
 
   const value = Drawing.brickValue(m.stages);
-  $('brick-key').textContent = empty ? 'Add each stage, what it costs and what you have paid.' : `Each brick is ${gbp(value)}. ${m.stages.some(s => s.paid > s.finished) ? 'Striped bricks are paid for but not built.' : 'Solid bricks are built.'}${m.stages.length === 1 ? ' Split the job into stages for a closer answer, and to see what finished looks like.' : ''}`;
-  $('again').hidden = example;
+  $('brick-key').textContent = !m.price ? 'Add each stage, what it costs and what you have paid.' : `Each brick is ${gbp(value)}. ${m.stages.some(s => s.paid > s.finished) ? 'Striped bricks are paid for but not built.' : 'Solid bricks are built.'}${m.stages.length === 1 ? ' Split the job into stages for a closer answer, and to see what finished looks like.' : ''}`;
+  $('again').hidden = example; $('again').textContent = d.at ? 'Carry on with the questions' : 'Go through my answers again';
   document.querySelectorAll('.stage>summary').forEach((el, i) => put(el, stageHead(m.stages[i], value)));
 
   $('company').hidden = d.trader !== 'company'; $('agreement').hidden = !['messages', 'signed'].includes(d.contract);
@@ -150,7 +153,7 @@ function show(view, focus) {
     if (focus) { scrollTo(0, 0); $('q-title').focus({ preventScroll: true }); }
     return;
   }
-  if (!VIEWS.includes(view)) view = example ? 'start' : 'result';
+  if (!VIEWS.includes(view)) view = example && !mine ? 'start' : 'result';
   document.body.dataset.view = view;
   $('job').textContent = view === 'start' ? 'Builder check' : example ? 'Made-up example' : 'My job';
   for (const a of document.querySelectorAll('.tabs a')) a.hash === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
@@ -170,7 +173,8 @@ document.addEventListener('click', e => {
 const survey = Survey({ questions: QUESTIONS, behaviour: BEHAVIOUR, esc, go, job: () => d, read,
   write(id, value) { if (id.startsWith('c-')) d.company[id.slice(2)] = value; else d[id] = value; },
   changed() { redraw(); },
-  finished() { go('result'); } });
+  place(id) { d.at = id; save(); },
+  finished() { d.at = ''; draw(); go('result'); } });
 
 // ---- Changing answers ----
 let toastTimer;
@@ -178,20 +182,33 @@ function toast(text, undo) {
   $('toast-text').textContent = text; $('undo').hidden = !undo; $('toast').hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 10000 : 3000);
 }
-const remember = () => { prev = { d: copy(d), example, quotes }; };
+const remember = () => { prev = { d: copy(d), example, quotes, mine }; };
 function redraw(open) { drawQuestions(); drawStages(open); draw(); }
 function load(next, isExample) {
-  remember(); d = next; example = isExample; quotes = {}; $('found').textContent = '';
-  const mineToo = !prev.example;
-  redraw(isExample ? -1 : 0); $('menu').close(); if (mineToo) toast(isExample ? 'Showing an example.' : 'Started a new survey.', true);
+  remember();
+  if (!isExample) mine = null; else if (!example) mine = { d, quotes };
+  d = next; example = isExample; quotes = {}; $('found').textContent = '';
+  redraw(isExample ? -1 : 0); $('menu').close(); if (!isExample && (!prev.example || prev.mine)) toast('Started a new survey.', true);
+  else if (mine) toast('Showing an example. Your own job is safe.');
 }
 const startOwn = () => { load(blank(), false); go('q-price'); };
 $('begin').addEventListener('click', startOwn);
 $('see-example').addEventListener('click', () => { load(copy(EXAMPLES.ahead), true); go('result'); });
-$('again').addEventListener('click', () => { $('menu').close(); go('q-price'); });
-$('own').addEventListener('click', startOwn); $('clear').addEventListener('click', startOwn);
+$('again').addEventListener('click', () => { $('menu').close(); go('q-' + (d.at || 'price')); });
+$('carry-on').addEventListener('click', () => go('q-' + d.at));
+function backToMine() { ({ d, quotes } = mine); mine = null; example = false; redraw(); go('result'); }
+$('own').addEventListener('click', () => mine ? backToMine() : startOwn());
+// A new survey replaces the saved job, so it takes a second tap when there is one.
+let sure = false;
+const askAgain = on => { sure = on; $('clear').textContent = on ? 'This replaces your job. Tap again to start' : 'Start a new survey'; };
+$('clear').addEventListener('click', () => {
+  const saved = example ? mine?.d : d;
+  if (!sure && saved?.stages.some(s => Number(s.price) || s.name)) return askAgain(true);
+  askAgain(false); startOwn();
+});
+$('menu').addEventListener('close', () => askAgain(false));
 document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => { load(copy(EXAMPLES[b.dataset.ex]), true); go('result'); }));
-$('undo').addEventListener('click', () => { if (!prev) return; ({ d, example, quotes } = prev); prev = null; $('toast').hidden = true; redraw(); if (document.body.dataset.view === 'survey') go('result'); });
+$('undo').addEventListener('click', () => { if (!prev) return; ({ d, example, quotes, mine } = prev); prev = null; $('toast').hidden = true; redraw(); if (document.body.dataset.view === 'survey') go('result'); });
 $('open-menu').addEventListener('click', () => $('menu').showModal());
 $('close-menu').addEventListener('click', () => $('menu').close());
 $('menu').addEventListener('click', e => { if (e.target === $('menu')) $('menu').close(); });
@@ -265,9 +282,9 @@ function enableLookup() {
   });
 }
 const KINDS = { helpful: 'Seemed right', 'too-worried': 'Seemed too worried', 'too-calm': 'Missed a real problem', idea: 'Idea' }, MINE = 'builder-risk-comments-1';
-const mine = () => { try { return JSON.parse(localStorage.getItem(MINE)) || {}; } catch { return {}; } }, keep = o => { try { localStorage.setItem(MINE, JSON.stringify(o)); } catch {} };
+const myComments = () => { try { return JSON.parse(localStorage.getItem(MINE)) || {}; } catch { return {}; } }, keep = o => { try { localStorage.setItem(MINE, JSON.stringify(o)); } catch {} };
 async function drawComments() {
-  const list = await call('/api/comments'), own = mine(), seen = new Set(list.map(c => c.id)), shown = list.map(c => ({ ...c, live: true }));
+  const list = await call('/api/comments'), own = myComments(), seen = new Set(list.map(c => c.id)), shown = list.map(c => ({ ...c, live: true }));
   for (const [id, c] of Object.entries(own)) if (!seen.has(id)) shown.unshift({ id, ...c });
   $('clist').innerHTML = shown.map(c => `<li><b>${esc(KINDS[c.kind] || 'Comment')}</b>${c.live ? '' : ' (yours, not public yet)'}<p class="said">${esc(c.body)}</p>${own[c.id] ? `<button type="button" class="link" data-gone="${esc(c.id)}">Delete my comment</button>` : ''}</li>`).join('') || '<li>No comments yet.</li>';
 }
@@ -279,13 +296,13 @@ $('cform').addEventListener('submit', async e => {
   try {
     const about = !example && $('attach').checked ? { level: result.level, signs: result.signs.map(s => s.id) } : null;
     const c = await call('/api/comments', 'POST', { kind, body, about, website: $('website').value });
-    keep({ ...mine(), [c.id]: { kind, body, token: c.token } }); $('body').value = ''; $('cmsg').textContent = 'Thank you. It will appear once it has been checked.';
+    keep({ ...myComments(), [c.id]: { kind, body, token: c.token } }); $('body').value = ''; $('cmsg').textContent = 'Thank you. It will appear once it has been checked.';
     await drawComments().catch(() => {});
   } catch (x) { $('cmsg').textContent = x.message; } finally { $('send').disabled = false; }
 });
 $('clist').addEventListener('click', async e => {
   const id = e.target.dataset?.gone; if (!id) return;
-  e.target.disabled = true; const own = mine();
+  e.target.disabled = true; const own = myComments();
   try { await call('/api/comments/' + id, 'DELETE', { token: own[id].token }); delete own[id]; keep(own); $('cmsg').textContent = 'Your comment was deleted.'; await drawComments(); }
   catch (x) { $('cmsg').textContent = x.message; e.target.disabled = false; }
 });
@@ -308,7 +325,12 @@ window.BuilderCheck = {
 
 // ---- Start ----
 let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
-if (s && s.d) { const b = blank(); d = { ...b, ...s.d, company: { ...b.company, ...s.d.company } }; example = !!s.example; quotes = s.quotes || {}; }
+if (s && s.d) {
+  const whole = j => { const b = blank(); return { ...b, ...j, company: { ...b.company, ...j.company } }; };
+  // Reopening always goes back to the person's own job when there is one.
+  if (s.example && s.mine) s = { d: s.mine.d, quotes: s.mine.quotes, example: false };
+  d = whole(s.d); example = !!s.example; quotes = s.quotes || {};
+}
 redraw(d.stages.length === 1 && !d.stages[0].price ? 0 : -1);
 $('start-house').innerHTML = Drawing.house(E.money(EXAMPLES.ahead), 's');
 show(location.hash.slice(1));

@@ -5,13 +5,14 @@ const surveySteps = job => {
   return [
     // A job already split into stages keeps its figures. They are edited in Payments.
     one && 'price', one && Number(job.stages[0].price) > 0 && 'paid', one && Number(job.stages[0].price) > 0 && 'done',
-    'timing', 'pay', 'materials', 'extras', 'behaviour', 'trader',
+    // With nothing paid yet, nothing can have been paid for early.
+    'timing', 'pay', !(one && job.stages[0].paid !== '' && Number(job.stages[0].paid) === 0) && 'materials', 'extras', 'behaviour', 'trader',
     job.trader === 'company' && 'c-status', job.trader === 'company' && 'c-overdue', job.trader === 'company' && 'c-closed',
     'references', 'insurance', 'contract', written && 'terms', 'where', 'nation'
   ].filter(Boolean);
 };
 
-function Survey({ questions, behaviour, esc, go, job, read, write, changed, finished }) {
+function Survey({ questions, behaviour, esc, go, job, read, write, changed, place, finished }) {
   const $ = id => document.getElementById(id);
   const choices = Object.fromEntries(Object.values(questions).flat().map(q => [q[0], q[2]]));
   const REGISTER = 'You can look this up for free on the <a href="https://find-and-update.company-information.service.gov.uk/" target="_blank" rel="noopener">Companies House register</a>.';
@@ -35,7 +36,7 @@ function Survey({ questions, behaviour, esc, go, job, read, write, changed, fini
     where: ['Where did you agree the job?', 'This affects your right to cancel.'],
     nation: ['Where is the home?', 'The law and the help you can get depend on it.']
   };
-  let now = 'price';
+  let now = 'price', overPrice = '';
   const move = by => {
     const steps = surveySteps(job()), next = steps[steps.indexOf(now) + by];
     if (next) go('q-' + next); else if (by > 0) finished(); else go('result');
@@ -47,7 +48,7 @@ function Survey({ questions, behaviour, esc, go, job, read, write, changed, fini
 
   function open(id) {
     const steps = surveySteps(job()), s = job().stages[0];
-    now = steps.includes(id) ? id : steps[0];
+    now = steps.includes(id) ? id : steps[0]; overPrice = ''; place(now);
     const at = steps.indexOf(now);
     // Count the paid and built questions from the start, so the total doesn't jump after the price.
     const total = now === 'price' ? surveySteps({ ...job(), stages: [{ price: 1 }] }).length : steps.length;
@@ -79,6 +80,7 @@ function Survey({ questions, behaviour, esc, go, job, read, write, changed, fini
     if (now === 'price' || now === 'paid') {
       const v = $('q-money').value;
       if (v === '' || Number(v) < 0 || (now === 'price' && !Number(v))) { error(now === 'price' ? 'Enter a price in pounds. A rough figure is fine.' : 'Enter an amount in pounds, or choose “Nothing yet”.'); $('q-money').focus(); return; }
+      if (now === 'paid' && Number(v) > Number(s.price) && overPrice !== v) { overPrice = v; error(`That is more than the total price of ${RiskEngine.gbp(s.price)}. Check both figures, or tap Next again if it is right.`); $('q-money').focus(); return; }
       s[now] = v;
     } else if (now === 'done') s.done = $('q-done').value;
     else if (now === 'behaviour') job().behaviour = Object.fromEntries([...$('q-body').querySelectorAll('input:checked')].map(x => [x.value, true]));

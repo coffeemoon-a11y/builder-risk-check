@@ -82,6 +82,7 @@ progress{flex:1;height:8px;border:0;border-radius:4px;overflow:hidden;appearance
 #q-error{font-weight:600;color:var(--brick-text)}
 
 /* Result */
+#carry-on{margin-bottom:18px}
 .next{display:flex;align-items:center;gap:12px;margin:10px 0 6px;padding:16px 16px 16px 18px;border-radius:18px;background:var(--act);color:var(--on-act);text-decoration:none}
 .next span{flex:1}.next b{display:block;font-size:17px;line-height:1.3}.next:focus-visible{outline-offset:2px}
 .next::after,summary::after{content:"";flex:none;width:9px;height:9px;margin:0 5px;border:solid currentColor;border-width:2.4px 2.4px 0 0;transform:rotate(45deg)}
@@ -131,7 +132,7 @@ dialog{width:100%;max-width:none;max-height:88dvh;margin:auto 0 0;padding:14px 2
 dialog::backdrop{background:rgb(8 26 34/.55)}dialog .row{justify-content:space-between;margin-bottom:10px}dialog h3{margin:22px 0 4px}
 .line-btn{display:block;width:100%;min-height:50px;padding:0;border:0;border-bottom:1.5px solid var(--line);background:none;text-align:left;font-weight:600}
 .toast{position:fixed;z-index:6;left:16px;right:16px;bottom:calc(var(--tabs) + 14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;max-width:420px;margin:auto;padding:4px 6px 4px 18px;border-radius:16px;background:var(--act);color:var(--on-act)}
-.toast span{flex:1}.toast button{min-height:44px;padding:0 14px;border:0;background:none;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.toast span{flex:1;padding:9px 0}.toast button{min-height:44px;padding:0 14px;border:0;background:none;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 
 /* Larger screens: the house stays on the left, the open tab is on the right. */
 @media(min-width:1000px){

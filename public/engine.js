@@ -93,7 +93,7 @@
     if (b.stopped) {
       const owed = m.ahead > 0;
       sign('stopped', owed ? 'high' : 'medium', 'The builder has stopped turning up',
-        owed ? `Work has stopped while you are ${gbp(m.ahead)} ahead.` : 'Work has stopped, though you have not paid ahead.',
+        owed ? `Work has stopped while you are ${gbp(m.ahead)} ahead.` : m.price ? 'Work has stopped, though you have not paid ahead.' : 'Work has stopped. Add the price and what you have paid to see how far ahead you are.',
         'Set a date in writing for the work to restart, and keep a dated record.');
     }
     if (b.asksEarly) sign('asks-early', 'medium', 'Asked for money before the stage was finished', 'You said the builder asked for a payment early.', 'It can mean your money is funding another job, though there may be an ordinary reason such as a materials order.');
@@ -150,6 +150,16 @@
     return ['low', 'No serious warning signs in what you entered.'];
   }
 
+  // One sentence under the result. The most urgent fact comes first, and it never contradicts the level.
+  function headline(lvl, reason, m, signs) {
+    const urgent = ['insolvent', 'dissolved', 'stopped'].map(id => signs.find(s => s.id === id && (s.level === 'high' || !m.price))).find(Boolean);
+    if (urgent) return `${urgent.title}.${m.ahead ? ` You are ${gbp(m.ahead)} ahead of the work.` : ''}`;
+    const ahead = signs.find(s => s.id === 'paid-ahead');
+    if (ahead && (ahead.level === 'high' || lvl === 'medium')) return 'You have paid for more than has been built.';
+    if (m.ahead && lvl !== 'high') return `${reason} You are ${gbp(m.ahead)} ahead, which is under ${LIMITS.aheadMedium * 100}% of the price.`;
+    return reason;
+  }
+
   function protect(deal, m, signs) {
     const has = id => signs.some(s => s.id === id), out = [], n = NATIONS[deal.nation] || NATIONS.ew;
     // say is a short message the homeowner can copy and send for that step.
@@ -163,13 +173,21 @@
     if (has('stopped')) step('restart', 'now', 'Write to the builder with a clear deadline',
       'List what is unfinished and give a reasonable date to return. Take dated photos. You usually have to give the builder a chance to put things right before you bring someone else in.', ['caProblem'],
       'Hello, work on my home has stopped and some of it is unfinished: ________. Please tell me in writing when you will be back, and finish it by ________. I am keeping dated photos and notes.');
+    // Section 75 looks at the price of the item or contract, so the whole price is used here.
+    if (has('stopped') && deal.pay === 'credit' && m.price > 100 && m.price <= 30000) step('card-claim', 'now', 'Ask your credit card company about a claim',
+      'For a price over £100 and up to £30,000, the card company can be liable with the builder if the contract is broken, even if you paid only part by card. Send it your agreement, a list of payments and your dated photos.', ['s75']);
+    // Nothing left to pay means advice about future payments no longer helps.
+    const complete = m.price > 0 && m.finished >= m.price, payable = !m.price || m.left > 0;
     if (m.ahead > 0) step('catch-up', 'now', `Ask for the work to catch up before the next payment`,
       `Finished work is ${gbp(m.ahead)} behind what you have paid. Propose in writing that the next payment follows a named finished stage. If your agreement says a payment is already due, get advice before you refuse it, because holding it back could put you in breach.`, [before],
       `Hello, before the next payment I would like ${work} to be finished, and for us to look at it together. Can you tell me when that will be?`);
+    else if (complete) step('wrap-up', 'now', payable ? 'Check for faults before you make the last payment' : 'List any faults and collect the certificates',
+      'Look round together and write down anything that is not right. If work was not done properly, you can ask for it to be put right, and you usually have to give the builder that chance first. Ask for every certificate and guarantee in writing.', ['caProblem', 'cra'],
+      'Hello, now that the work is finished, could we look round together and agree a list of anything that needs putting right? Please also send me the certificates and guarantees for the job.');
     else if (m.price) step('stages', 'now', 'Keep paying only for finished stages',
       `You are not paid ahead, which is the strongest protection you have. ${m.due > 0 ? `Finished work not yet paid for comes to ${gbp(m.due)}. ` : ''}Look at each stage before you release its payment.`, [before]);
 
-    if (has('date-payments') || has('before-payments')) step('retime', 'now', 'Ask to tie each payment to a finished stage',
+    if (payable && (has('date-payments') || has('before-payments'))) step('retime', 'now', 'Ask to tie each payment to a finished stage',
       'Suggest a short list of stages, with the price of each, paid once you have both looked at the finished work. Agree the change in writing.', [before],
       'Hello, I would like each payment to follow a finished stage, once we have both looked at it. Could you send me a short list of the stages that are left, with a price for each?');
     if (has('materials')) step('materials', 'now', 'Ask for proof of the order',
@@ -183,23 +201,23 @@
       `You have a payment of up to ${gbp(next)} still to come. Look at the end date on the certificate before you pay it, and ask for a new one if it runs out first.`, ['caBefore'],
       'Hello, could you send me your current public liability insurance certificate? I would like to check it covers the rest of the job.');
 
-    if (deal.contract !== 'signed') step('write-it-down', 'now', deal.contract === 'messages' ? 'Pull your messages into one clear agreement' : 'Get the agreement in writing',
+    if (deal.contract !== 'signed' && !(complete && !payable)) step('write-it-down', 'now', deal.contract === 'messages' ? 'Pull your messages into one clear agreement' : 'Get the agreement in writing',
       'Send the message below and ask the builder to reply “agreed”. A signed contract is better for a large job.', [before],
       draftMessage(deal, m));
-    if (deal.pay !== 'credit') step('credit', 'now', 'Put at least part of the price on a credit card',
+    if (payable && deal.pay !== 'credit') step('credit', 'now', 'Put at least part of the price on a credit card',
       m.price > 30000
         ? 'If one item or contract costs more than £100 and up to £30,000, the card company can be liable with the builder, even if you paid only part by card. Your total is above £30,000, so a single contract for the whole job would fall outside section 75. Pay the builder directly, not through a middleman.'
         : 'For a price over £100 and up to £30,000, the card company can be liable with the builder, even if you paid only part by card. Pay the builder directly, not through a middleman.', ['s75']);
     if (deal.pay === 'transfer' || deal.pay === 'cash') step('bank', 'know', 'Do not count on the bank to refund a bad job',
       'Banks often treat a builder who did some of the work as a civil dispute, which falls outside the refund rules for payment scams.', ['bank']);
-    if (m.price && deal.pay !== 'trusted') step('trusted', 'now', 'Consider a staged payment service',
+    if (m.price && payable && deal.pay !== 'trusted') step('trusted', 'now', 'Consider a staged payment service',
       `Trusted Payments releases money stage by stage and includes a warranty of up to £20,000 with conditions. ${m.price > 20000 ? 'Your price is above that, so it would not cover everything. ' : ''}Fees were £45 to £79 a project plus up to £4 a payment in October 2026. The builder has to register too.`, ['trusted']);
 
     if (deal.where === 'home' || deal.where === 'remote') step('cancel', 'know', 'You may have 14 days to change your mind',
       'This usually applies when you agree at home, by phone or online. If the builder never told you about the right, it can last up to a year longer. If you asked for work to start early you may have to pay for what was done. Urgent repairs you called the builder out for, and made-to-measure items, are exceptions.', ['ccr', 'caCancel']);
     step('rights', 'know', 'The law protects you even if the contract says nothing',
       'Work must be done with reasonable care and skill, at a reasonable price and in a reasonable time where none was agreed. If it is not done properly you can ask for it to be redone, or for money off. A contract cannot take these rights away.', ['cra']);
-    if ((deal.terms || {}).snagging !== 'yes') step('snagging', 'now', 'Agree to hold back a little at the end',
+    if (payable && (deal.terms || {}).snagging !== 'yes') step('snagging', 'now', 'Agree to hold back a little at the end',
       `The Federation of Master Builders calls 2.5% for three to six months reasonable${m.price ? `, which is ${gbp(m.price * 0.025)} here` : ''}. Agree it before work starts, not when the last bill arrives.`, ['hire']);
     if (deal.nation !== 'ni' && (deal.terms || {}).disputes !== 'yes') step('dispute-clause', 'know', 'Name a way to settle disputes',
       'The fast adjudication process builders use does not apply automatically to work on your own home, so it needs to be written in if you want it. Joining an ombudsman scheme is another route to ask about.', ['s106']);
@@ -252,7 +270,7 @@
     const order = { high: 0, medium: 1, note: 2 };
     signs.sort((a, b) => order[a.level] - order[b.level]);
     const [lvl, reason] = level(signs, unknown);
-    return { level: lvl, reason, money: m, signs, unknown, steps: protect(deal, m, signs), contract: contractAnswer(deal), message: draftMessage(deal, m) };
+    return { level: lvl, reason, headline: headline(lvl, reason, m, signs), money: m, signs, unknown, steps: protect(deal, m, signs), contract: contractAnswer(deal), message: draftMessage(deal, m) };
   }
 
   // Guard for the AI document reader. A point counts as covered only when the passage
