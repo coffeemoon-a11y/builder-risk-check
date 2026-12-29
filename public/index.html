@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Builder risk check</title>
+<meta name="description" content="A private check for UK homeowners: see whether you have paid your builder for work that is not finished, and what to do next.">
+<link rel="stylesheet" href="/style.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Builder check">
+<meta name="theme-color" content="#f2cdb7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#4a2c22" media="(prefers-color-scheme: dark)"></head><body>
+<header class="band top"><div class="in">
+<div class="hero"><div><h1>Builder risk check</h1><p>See whether your money is running ahead of the work, and what to do about it.</p>
+<div aria-live="polite"><div id="level"></div><p id="reason"></p></div></div>
+<div><div id="wall" role="img"></div><div class="figs" id="figs"></div></div></div>
+<div class="row" style="margin-top:22px"><span class="small">Try an example:</span><button type="button" data-ex="ahead">Paid ahead</button><button type="button" data-ex="steady">Going well</button><button type="button" data-ex="start">Not started</button><button type="button" id="clear">Start my own</button><button type="button" id="undo" hidden>Undo</button></div>
+<p class="small" id="sample" style="margin:10px 0 0">These are made-up example figures.</p>
+<div class="install" id="install" hidden><button type="button" id="add-home">Add to home screen</button><p class="small" id="ios" hidden>To keep this on your iPhone, tap Share, then Add to Home Screen. Do that before you enter your job, because the home screen version keeps its own copy of your answers.</p></div>
+</div></header>
+
+<main>
+<section class="band"><div class="in two"><div><h2>Warning signs</h2><ul class="list" id="signs"></ul></div><div><h2>Still to check</h2><p class="small">Nothing here counts against the builder. It just means the result is less certain.</p><ul class="list" id="unknown"></ul></div></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2>Do these now</h2><ol class="list two" id="now" style="gap:0 48px"></ol></div></section>
+
+<section class="band top"><form class="in" id="form" autocomplete="off"><h2>Your job</h2>
+<p class="small">Your answers stay in this browser. Nothing is published, and no builder is rated publicly.</p>
+<div class="cols">
+<label>Where is the home?<select id="nation"><option value="ew">England or Wales</option><option value="sc">Scotland</option><option value="ni">Northern Ireland</option></select></label>
+<label>Where did you agree the job?<select id="where"><option value="unknown">Not agreed yet, or not sure</option><option value="home">At my home</option><option value="remote">By phone, email or online</option><option value="premises">At the builder’s premises</option></select></label>
+<label>How do you pay?<select id="pay"><option value="unknown">Not decided</option><option value="credit">Credit card, at least partly</option><option value="debit">Debit card</option><option value="transfer">Bank transfer</option><option value="cash">Cash</option><option value="trusted">Trusted Payments app</option></select></label>
+<label>When are payments due?<select id="timing"><option value="unknown">Not sure</option><option value="finished">After a stage is finished</option><option value="dates">On set dates, such as weekly</option><option value="before">Before each stage starts</option></select></label>
+<label>Materials you have paid for<select id="materials"><option value="unknown">Not sure</option><option value="none">None paid for early</option><option value="arrived">All arrived</option><option value="waiting">Some have not arrived</option></select></label>
+<label>Extra work<select id="extras"><option value="unknown">None, or not sure</option><option value="priced">Priced in writing first</option><option value="unpriced">Some had no written price</option></select></label></div>
+<fieldset><legend>Payments and progress</legend><p>Add a deposit as part of the first stage it pays for. Judge “finished” by what you can see, not by what you are told.</p><div id="stages"></div><button type="button" id="add">Add a stage</button></fieldset>
+<fieldset><legend>The builder</legend><div class="cols">
+<label>Company or sole trader?<select id="trader"><option value="unknown">Not sure</option><option value="company">Limited company</option><option value="sole">Sole trader</option></select></label>
+<label>Recent references<select id="references"><option value="unknown">Not checked</option><option value="yes">Checked and good</option><option value="no">Refused</option></select></label>
+<label>Public liability insurance<select id="insurance"><option value="unknown">Not checked</option><option value="yes">Seen the certificate</option><option value="no">Asked, none shown</option></select></label></div>
+<div id="company" style="margin-top:18px"><div id="lookup" hidden><div class="row"><input id="q" aria-label="Company name" placeholder="Company name" style="flex:1 1 220px;width:auto"><button type="button" class="go" id="find">Look up company</button></div><div id="found"></div></div>
+<p id="manual">Find the company on the free <a href="https://find-and-update.company-information.service.gov.uk/" target="_blank" rel="noopener">Companies House register</a>, then answer these four.</p>
+<div class="cols"><label>Company status<select id="c-status"><option value="unknown">Not checked</option><option value="active">Active</option><option value="insolvent">Liquidation, administration or similar</option><option value="dissolved">Dissolved</option></select></label>
+<label>Anything marked overdue?<select id="c-overdue"><option value="unknown">Not checked</option><option value="no">No</option><option value="yes">Yes</option></select></label>
+<label>Directors’ other companies in insolvency?<select id="c-closed"><option value="unknown">Not checked</option><option value="no">None found</option><option value="yes">Yes</option></select></label>
+<label>Months since it was set up<input id="c-months" type="number" min="0" inputmode="numeric"></label></div></div></fieldset>
+<fieldset><legend>What has happened so far</legend><div class="ticks" id="behaviour"></div></fieldset>
+<fieldset><legend>Your agreement</legend><label class="lab" style="max-width:420px">What do you have?<select id="contract"><option value="unknown">Not sure</option><option value="none">Nothing agreed yet</option><option value="verbal">Spoken only</option><option value="messages">Emails, messages or an accepted quote</option><option value="signed">Signed contract</option></select></label>
+<div id="agreement" style="margin-top:18px"><p>Which of these does it cover?</p><div class="terms" id="terms"></div></div></fieldset></form></section>
+
+<section class="band"><div class="in two"><div><h2 id="ct"></h2><p id="cs"></p><ul id="cp"></ul><p id="cn"></p><p id="ce"></p><p class="small" id="cl"></p></div>
+<div><h2>Message to your builder</h2><pre id="message"></pre><div class="row"><button type="button" class="go" id="copy">Copy message</button><span role="status" id="copied" class="small"></span></div><p class="small" style="margin-top:10px">Fill in the blanks and change anything that does not match what you agreed.</p></div></div></section>
+<section class="band top" id="comments" hidden><div class="in two"><form id="cform" autocomplete="off"><h2>Did the result seem right?</h2>
+<p>Your comment helps improve the warning signs. A person reads each one before it appears here.</p>
+<label class="lab">What would you like to say?<select id="kind"><option value="helpful">The result seemed right</option><option value="too-worried">It seemed too worried</option><option value="too-calm">It missed a real problem</option><option value="idea">I have an idea</option></select></label>
+<label class="lab" style="margin-top:12px">Comment<textarea id="body" maxlength="1000" required placeholder="Please don’t name a builder, a company or yourself."></textarea></label>
+<label class="trap" aria-hidden="true">Leave this empty<input id="website" tabindex="-1"></label>
+<div class="ticks" style="grid-template-columns:minmax(0,1fr)" id="attach-row"><label><input type="checkbox" id="attach" checked>Send my risk level and warning signs too, but no prices or names</label></div>
+<div class="row" style="margin-top:8px"><button class="go" id="send">Send comment</button></div><p class="msg small" id="cmsg" role="status"></p></form>
+<div><h2>What others said</h2><ul class="list" id="clist"></ul></div></div></section>
+<section class="band"><div class="in"><h2>Your rights, in case you need them</h2><ul class="list two" id="know" style="gap:0 48px"></ul></div></section>
+</main>
+<footer class="band top"><div class="in"><h2>How the result is worked out</h2><p>Fixed rules decide it, not AI. One serious sign, or three medium ones, gives high risk. Being paid ahead by 25% of the price is serious and 10% is medium. Those cut-offs are our judgement and have not been tested on real builders, so this is not a prediction that anyone will walk away.</p><p>This is general information, not legal advice. Sources were checked in December 2026. <a href="/privacy">Privacy</a></p></div></footer>
+<script src="/engine.js"></script>
+<script src="/app.js"></script></body></html>
