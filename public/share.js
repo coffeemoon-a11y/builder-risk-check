@@ -3,7 +3,7 @@
 // A link can come from anyone, so reading one keeps only what the app knows and drops the rest.
 const Share = (() => {
   const money = typeof Costs === 'object' ? Costs : require('./costs.js');
-  const MAX_ITEMS = 80, MAX_TEXT = 400, MAX_PACKED = 60000, MAX_RAW = 200000;
+  const MAX_ITEMS = 80, MAX_PICTURES = 4, MAX_TEXT = 400, MAX_PACKED = 60000, MAX_RAW = 200000;
   const BY = ['first', 'fit'], ANSWERS = ['ok', 'cost', 'other', 'talk'];
   const isObject = o => !!o && typeof o === 'object' && !Array.isArray(o);
   const text = (v, max = MAX_TEXT) => typeof v === 'string' ? v.slice(0, max) : '';
@@ -16,7 +16,7 @@ const Share = (() => {
 
   // What was asked for, in short. An answer keeps a copy, so changing the choice later shows that the answer is out of date.
   function mark(i) {
-    let h = 5381; for (const ch of [i.room, i.c, i.t, i.o, i.n].join('\u0001')) h = (h * 33 ^ ch.codePointAt(0)) >>> 0;
+    let h = 5381; for (const ch of [i.room, i.c, i.t, i.o, i.n, ...(i.ph ? [i.ph] : [])].join('\u0001')) h = (h * 33 ^ ch.codePointAt(0)) >>> 0;
     return h.toString(36);
   }
 
@@ -30,12 +30,13 @@ const Share = (() => {
   }
   function cleanPlan(v, choices) {
     if (!isObject(v) || v.v !== 1 || !id(v.id) || !Array.isArray(v.items)) throw Error('That isn’t a work plan.');
-    const seen = new Set(), items = [];
+    const seen = new Set(), items = []; let pictures = 0;
     for (const i of v.items.slice(0, MAX_ITEMS)) {
       if (!isObject(i) || !id(i.id) || seen.has(i.id)) continue;
-      const known = Object.hasOwn(choices, String(i.c)), c = known ? i.c : '';
-      const item = { id: i.id, room: text(i.room, 40) || 'Other', c, t: c ? '' : text(i.t, 80), o: c ? (i.o === 'ask' || Object.hasOwn(choices[c].o, String(i.o)) ? i.o : '') : '', n: text(i.n), by: c ? choices[c].by : BY.includes(i.by) ? i.by : 'fit' };
+      const known = Object.hasOwn(choices, String(i.c)), c = known ? i.c : '', ph = money.jpeg(i.ph) && pictures < MAX_PICTURES ? i.ph : ''; // the homeowner's own picture
+      const item = { id: i.id, room: text(i.room, 40) || 'Other', c, t: c ? '' : text(i.t, 80), o: c ? (i.o === 'ask' || i.o === 'own' && ph || Object.hasOwn(choices[c].o, String(i.o)) ? i.o : '') : '', n: text(i.n), by: c ? choices[c].by : BY.includes(i.by) ? i.by : 'fit' };
       if (!c && !item.t) continue;
+      if (ph) { item.ph = ph; pictures++; }
       const r = cleanReply(i.r, c, choices); if (r) item.r = r;
       seen.add(i.id); items.push(item);
     }
@@ -97,6 +98,6 @@ const Share = (() => {
   // Extra costs that came from choices, for the running total.
   const extras = p => p.items.filter(i => i.r?.p && ['cost', 'agreed'].includes(state(i))).map(i => ({ i, p: i.r.p, yes: state(i) === 'agreed' }));
   const sums = p => money.work(p.costs, p.quote, extras(p));
-  return { contact, extras, sums, mark, state, merge, pack, unpack, find, cleanPlan, cleanAnswers, newId, MAX_ITEMS, MAX_TEXT };
+  return { contact, extras, sums, mark, state, merge, pack, unpack, find, cleanPlan, cleanAnswers, newId, MAX_ITEMS, MAX_PICTURES, MAX_TEXT };
 })();
 if (typeof module === 'object') module.exports = Share;

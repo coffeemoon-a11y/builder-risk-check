@@ -17,6 +17,13 @@ test('every option has its own drawing, a time to settle it and a finished list'
     assert.equal(new Set(drawn).size, drawn.length, k); assert.ok(!drawn.join().includes('undefined') && !drawn.join().includes('NaN'));
   }
 });
+test('the homeowner’s own picture travels with the plan, and changing it asks for a new answer', async () => {
+  const pic = '/9j/' + 'A'.repeat(200), it = (id, o = {}) => ({ id, room: 'Bathroom', c: 'toilet', o: 'own', ph: pic, ...o });
+  const p = plan({ items: [it('a')] }), i = p.items[0]; assert.equal(i.o, 'own'); assert.deepEqual(Share.cleanPlan(await Share.unpack(await Share.pack(p)), CHOICES), p);
+  i.r = { s: 'ok', m: Share.mark(i) }; assert.equal(Share.state(i), 'agreed'); i.ph += 'B'; assert.equal(Share.state(i), 'changed');
+  assert.equal(plan({ items: [it('a', { ph: '"><img src=x>' })] }).items[0].o, ''); assert.equal(plan({ items: [it('a', { ph: '/9j/' + 'A'.repeat(9000) })] }).items[0].ph, undefined);
+  assert.equal(plan({ items: ['a', 'b', 'c', 'd', 'e'].map(x => it(x)) }).items.filter(x => x.ph).length, Share.MAX_PICTURES);
+});
 test('a plan survives the trip through a link', async () => {
   const p = plan({ costs: [might()] }), s = await Share.pack(p);
   assert.match(s, /^[\w-]+$/); assert.deepEqual(Share.cleanPlan(await Share.unpack(s), CHOICES), p);

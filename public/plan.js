@@ -15,7 +15,8 @@ const ANSWERS = { ok: 'Yes, that’s included', cost: 'Yes, but it costs extra',
 
 let plan = null, builder = null, undo = null, sent = null, news = new Set(); // builder = { plan, r } when the page was opened from a homeowner's link
 const title = i => i.c ? CHOICES[i.c].t : i.t;
-const wants = i => i.c ? (i.o === 'ask' ? 'Builder to suggest' : i.o ? CHOICES[i.c].o[i.o] : 'Not decided yet') : i.n || 'No details yet';
+const wants = i => i.c ? (i.o === 'ask' ? 'Builder to suggest' : i.o === 'own' ? (builder ? 'Like the homeowner’s picture' : 'Like my picture') : i.o ? CHOICES[i.c].o[i.o] : 'Not decided yet') : i.n || (i.ph ? 'Like the picture' : 'No details yet');
+const look = i => i.ph && (i.o === 'own' || !i.c) ? photo(i.ph, 'The homeowner’s own picture', 'pic shot') : svg(i.c, i.o);
 const late = (i, p) => ({ first: 0, fit: 1, late: 2 }[p.now]) > ({ first: 0, fit: 1 }[i.by]);
 const date = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 const stamp = p => p.items.map(i => i.id + Share.mark(i) + (i.r?.yes ? 'y' : '')).join() + p.name + p.quote + p.costs.map(x => x.id + x.p + x.cap + x.s + x.m + x.a).join();
@@ -65,7 +66,7 @@ function start() {
 }
 
 const isNew = (set, id) => set.has(id) ? '<span class="new">New</span>' : '';
-const row = i => { const s = Share.state(i); return `<li><a class="row-card" href="#item-${esc(i.id)}">${svg(i.c, i.o)}<span class="mid"><small>${esc(i.room)}</small><b>${esc(title(i))} ${isNew(news, i.id)}</b><span class="want">${esc(wants(i))}</span><span class="state s-${s}">${STATES[s]}${i.r?.p && ['cost', 'agreed'].includes(s) ? ', ' + Costs.pounds(i.r.p) : ''}</span>${i.r?.d ? `<small>Builder needs this by ${date(i.r.d)}</small>` : ''}${s !== 'agreed' && late(i, plan) ? '<small class="over">May be late to change. Ask before you decide.</small>' : ''}</span></a></li>`; };
+const row = i => { const s = Share.state(i); return `<li><a class="row-card" href="#item-${esc(i.id)}">${look(i)}<span class="mid"><small>${esc(i.room)}</small><b>${esc(title(i))} ${isNew(news, i.id)}</b><span class="want">${esc(wants(i))}${i.ph && i.c && i.o !== 'own' ? ', with my picture' : ''}</span><span class="state s-${s}">${STATES[s]}${i.r?.p && ['cost', 'agreed'].includes(s) ? ', ' + Costs.pounds(i.r.p) : ''}</span>${i.r?.d ? `<small>Builder needs this by ${date(i.r.d)}</small>` : ''}${s !== 'agreed' && late(i, plan) ? '<small class="over">May be late to change. Ask before you decide.</small>' : ''}</span></a></li>`; };
 const tabs = at => { const w = Share.sums(plan), n = Object.values(w.at).filter(s => s === 'decide').length; return `<nav class="switch" aria-label="Plan"><a href="#list"${at === 'list' ? ' aria-current="page"' : ''}>How it looks</a><a href="#costs"${at === 'costs' ? ' aria-current="page"' : ''}>Extra costs${n ? ` (${n})` : ''}</a></nav>`; };
 const dock = () => `<button type="button" class="btn" data-do="send">${sent && sent !== stamp(plan) ? 'Send the changes' : 'Send to my builder'}</button>`;
 const order = { cost: 0, other: 0, talk: 0, open: 1, changed: 2, waiting: 3, agreed: 4 };
@@ -79,7 +80,7 @@ function list() {
   { dock: dock() });
 }
 
-const tiles = (i, name, value, extra = true) => `<div class="tiles">${Object.entries(CHOICES[i.c].o).map(([k, t]) => `<label><input type="radio" name="${name}" value="${k}"${k === value ? ' checked' : ''}>${svg(i.c, k)}<span>${esc(t)}</span></label>`).join('')}${extra ? `<label><input type="radio" name="${name}" value="ask"${value === 'ask' ? ' checked' : ''}>${svg(i.c, '')}<span>Let my builder suggest</span></label>` : ''}</div>`;
+const tiles = (i, name, value, extra = true) => `<div class="tiles">${Object.entries(CHOICES[i.c].o).map(([k, t]) => `<label><input type="radio" name="${name}" value="${k}"${k === value ? ' checked' : ''}>${svg(i.c, k)}<span>${esc(t)}</span></label>`).join('')}${extra ? `<label><input type="radio" name="${name}" value="ask"${value === 'ask' ? ' checked' : ''}>${svg(i.c, '')}<span>Let my builder suggest</span></label>${i.ph ? `<label><input type="radio" name="${name}" value="own"${value === 'own' ? ' checked' : ''}>${photo(i.ph, '', 'pic shot')}<span>Like my picture</span></label>` : ''}` : ''}</div>`;
 function answerBox(i) {
   const r = i.r; if (!r?.s) return r?.d || r?.n ? `<div class="heard"><b>Your builder said</b>${r.d ? `<p>They need this by ${date(r.d)}.</p>` : ''}${r.n ? `<p class="said">${esc(r.n)}</p>` : ''}</div>` : '';
   const s = Share.state(i), stale = r.m !== Share.mark(i);
@@ -90,10 +91,18 @@ function edit(i) {
   page(`<div class="paper one"><p class="where">${esc(i.room)}</p><h1 tabindex="-1">${esc(title(i))}</h1><p>${i.c ? esc(CHOICES[i.c].why) : ''} <b>${late(i, plan) ? 'This may be late to change, so ask what it would cost.' : i.by === 'first' ? 'Settle it before pipes and cables go in.' : 'Settle it before things are ordered.'}</b></p>
     <div id="answer">${answerBox(i)}</div>
     <form id="edit" autocomplete="off">${i.c ? `<fieldset class="ask"><legend>What would you like?</legend>${tiles(i, 'o', i.o)}</fieldset>` : ''}
-    <label class="lab">${i.c ? 'Anything to add?' : 'What would you like?'}<textarea id="note" maxlength="${Share.MAX_TEXT}" placeholder="${i.c ? 'Size, colour, product name' : 'Describe it as you picture it'}">${esc(i.n)}</textarea></label></form>
+    <label class="lab">${i.c ? 'Anything to add?' : 'What would you like?'}<textarea id="note" maxlength="${Share.MAX_TEXT}" placeholder="${i.c ? 'Size, colour, product name' : 'Describe it as you picture it'}">${esc(i.n)}</textarea></label>
+    <div class="mine">${i.ph ? `${i.c ? '' : photo(i.ph, 'Your picture')}<label class="line-btn file">Change my picture<input type="file" id="own" accept="image/*"></label><button type="button" class="link" data-do="unpic">Remove my picture</button>` : '<label class="line-btn file">Add my own picture<input type="file" id="own" accept="image/*"></label>'}<p class="fine">A photo or a screenshot. A small copy goes with the plan, without the place or date it was taken.</p><p class="msg" id="own-msg" role="alert"></p></div></form>
     ${good(i.c ? CHOICES[i.c].kind : Finished.kindOf(i.t + ' ' + i.room))}
     <button type="button" class="btn" data-do="done">Done</button><button type="button" class="link" data-do="remove">Remove, it doesn’t apply</button></div>`, { back: 'list' });
-  $('edit').addEventListener('input', e => { if (e.target.name === 'o') i.o = e.target.value; else i.n = $('note').value.trim(); if (i.r?.yes && i.r.m !== Share.mark(i)) delete i.r.yes; save(); $('answer').innerHTML = answerBox(i); });
+  $('own').addEventListener('change', async e => {
+    const f = e.target.files[0], say = t => { if ($('own-msg')) $('own-msg').textContent = t; }; if (!f) return;
+    if (!i.ph && plan.items.filter(x => x.ph).length >= Share.MAX_PICTURES) return say(`A plan holds up to ${Share.MAX_PICTURES} pictures, so the link stays short enough to send. Remove one first.`);
+    say('Adding…'); let ph; try { ph = await shrink(f); } catch { return say('That picture couldn’t be used. Try a screenshot of it.'); }
+    if (!plan?.items.includes(i)) return; // they moved on and removed it
+    i.ph = ph; if (i.c && !i.o) i.o = 'own'; if (i.r?.yes) delete i.r.yes; save(); if (location.hash === '#item-' + i.id) { edit(i); $('own').focus({ preventScroll: true }); } toast(i.o === 'own' || !i.c ? 'Picture added.' : 'Picture added beside your choice.');
+  });
+  $('edit').addEventListener('input', e => { if (e.target.type === 'file') return; if (e.target.name === 'o') i.o = e.target.value; else i.n = $('note').value.trim(); if (i.r?.yes && i.r.m !== Share.mark(i)) delete i.r.yes; save(); $('answer').innerHTML = answerBox(i); });
   $('edit').addEventListener('submit', e => e.preventDefault());
 }
 function add() {
@@ -116,8 +125,8 @@ function builderPage() {
   const p = builder.plan, left = p.items.filter(i => ['waiting', 'changed'].includes(Share.state({ ...i, r: builder.r[i.id] || i.r }))).length;
   const one = i => {
     const r = builder.r[i.id] || i.r || {}, fresh = r.s && r.m === Share.mark(i), s = Share.state({ ...i, r }), open = i.c && !i.o, options = open || i.o === 'ask' ? { other: 'Suggest one', talk: ANSWERS.talk } : i.c ? ANSWERS : { ok: ANSWERS.ok, cost: ANSWERS.cost, talk: ANSWERS.talk };
-    return `<li class="card ask-card" data-id="${esc(i.id)}"><div class="pair">${svg(i.c, i.o)}<div class="mid"><small>${esc(i.room)}</small><h3>${esc(title(i))} ${isNew(builder.news, i.id)}</h3><p class="want">${open ? 'The homeowner hasn’t decided yet' : esc(i.c ? wants(i) : '')}</p></div></div>
-      ${i.n ? `<p class="said">${esc(i.n)}</p>` : ''}${s === 'agreed' ? `<p class="state s-agreed">Agreed${r.yes ? ', with the extra cost' : ''}</p>` : s === 'changed' ? '<p class="state s-changed">This changed since you answered</p>' : ''}
+    return `<li class="card ask-card" data-id="${esc(i.id)}"><div class="pair">${i.o === 'own' ? '' : svg(i.c, i.o)}<div class="mid"><small>${esc(i.room)}</small><h3>${esc(title(i))} ${isNew(builder.news, i.id)}</h3><p class="want">${open ? 'The homeowner hasn’t decided yet' : esc(i.c ? wants(i) : '')}</p></div></div>
+      ${i.ph ? `<p class="cap">${i.o === 'own' || !i.c ? 'The homeowner’s picture' : 'And a picture from the homeowner'}</p>${photo(i.ph, 'The homeowner’s picture')}` : ''}${i.n ? `<p class="said">${esc(i.n)}</p>` : ''}${s === 'agreed' ? `<p class="state s-agreed">Agreed${r.yes ? ', with the extra cost' : ''}</p>` : s === 'changed' ? '<p class="state s-changed">This changed since you answered</p>' : ''}
       <form autocomplete="off">${`<fieldset class="ask"><legend>Your answer</legend>${chips('s', options, fresh ? r.s : '')}</fieldset>`}
       <div class="sub" ${fresh && r.s === 'other' ? '' : 'hidden'}>${i.c ? tiles(i, 'other', r.o, false) : ''}</div>
       <label class="lab extra"${fresh && r.s === 'cost' ? '' : ' hidden'}>How much extra, with any VAT?<input name="p" inputmode="decimal" placeholder="£" value="${fresh ? r.p ?? '' : ''}"></label>
@@ -134,10 +143,10 @@ function builderPage() {
 }
 // ---- Extra costs, the homeowner's side ----
 const photos = new Map();
-function photo(ph) {
+function photo(ph, alt = 'Photo from the builder', kind = 'photo') {
   if (!ph) return '';
   if (!photos.has(ph)) photos.set(ph, URL.createObjectURL(new Blob([Uint8Array.from(atob(ph), c => c.charCodeAt(0))], { type: 'image/jpeg' })));
-  return `<img class="photo" src="${photos.get(ph)}" alt="Photo from the builder">`;
+  return `<img class="${kind}" src="${photos.get(ph)}" alt="${esc(alt)}">`;
 }
 const each = x => x.per === 'job' ? 'for the job' : `for each ${x.per}`;
 const amount = x => x.per === 'job' && x.q === 1 ? Costs.pounds(Costs.total(x)) : `${Costs.pounds(Costs.total(x))} (${x.q} × ${Costs.pounds(x.p)}${x.per === 'job' ? '' : ' a ' + x.per})`;
@@ -191,7 +200,7 @@ async function shrink(file) {
   const bmp = await createImageBitmap(file); let side = 420, q = .6;
   for (let n = 0; n < 9; n++, side *= .85, q = Math.max(.35, q - .05)) {
     const k = Math.min(1, side / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.max(1, bmp.width * k); c.height = Math.max(1, bmp.height * k);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); const s = c.toDataURL('image/jpeg', q).split(',')[1];
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height); const s = c.toDataURL('image/jpeg', q).split(',')[1];
     if (s.length <= Costs.MAX_PHOTO) return s;
   }
   throw Error('That photo is too big');
@@ -229,6 +238,7 @@ $('page').addEventListener('input', e => {
   $('left').textContent = left ? `${left} still to answer` : '';
 });
 function openAsBuilder(p) { const old = PREVIEW ? null : load(MY_ANSWERS + p.id); builder = { plan: p, r: {}, tab: p.items.length ? 'looks' : 'costs' }; for (const i of p.items) if (old?.r?.[i.id]) builder.r[i.id] = old.r[i.id]; builder.r = Share.cleanAnswers({ v: 1, plan: p.id, r: builder.r }, CHOICES, p).r;
+  for (const i of p.items) if (Share.state(i) === 'agreed' && builder.r[i.id]?.m !== Share.mark(i)) delete builder.r[i.id]; // the homeowner took their suggestion, so the old answer is done with
   // The homeowner's decisions come from their link. The builder's own unsent prices and finds are put back on top.
   const known = Array.isArray(old?.known) ? old.known : [], here = new Set(p.costs.map(x => x.id));
   builder.costs = structuredClone(p.costs);
@@ -259,7 +269,7 @@ async function send() {
   const packed = await Share.pack({ ...plan, costs: plan.costs.map(({ ph, ...x }) => x) }); // the builder already has the photos
   if (PREVIEW) { openAsBuilder(Share.cleanPlan(await Share.unpack(packed), CHOICES)); history.pushState(null, '', '#builder'); show(); toast('This is what your builder would see.'); return; }
   sendSheet('Send to my builder', `Hello, here’s how I’d like the work to look for “${plan.name}”. Please open the link to tell me what’s included, what costs extra and what might turn up.${decided()}`, linkFor('plan', packed),
-    'The plan travels inside the link. We don’t keep a copy. Anyone with the link can read it, so leave out private details. The browser history on any phone that opens it may keep the plan too.', words(plan), () => { sent = stamp(plan); save(); });
+    (plan.items.some(i => i.ph) ? 'A small copy of each picture goes with it. ' : '') + 'The plan travels inside the link. We don’t keep a copy. Anyone with the link can read it, so leave out private details. The browser history on any phone that opens it may keep the plan too.', words(plan), () => { sent = stamp(plan); save(); });
 }
 // The message says each decision in words too, so it is clear even without opening the link.
 function decided() {
@@ -300,7 +310,7 @@ async function receive(found) {
   } catch (x) { page(`<section class="hello"><h1 tabindex="-1">That link didn’t work</h1><p>${esc(x.message)}</p><a class="btn" href="#list">${plan ? 'Go to my plan' : 'Start a plan'}</a></section>`); }
 }
 const lostAnswers = () => page(`<section class="hello"><h1 tabindex="-1">Your plan isn’t in this browser</h1><p>These answers belong to a plan that was made somewhere else. Copy the whole message, open the plan where you made it, then choose Menu and “Add my builder’s answers”.</p><p>On an iPhone, a plan made from the home screen is kept apart from Safari.</p><a class="btn quiet" href="#list">${plan ? 'Go to my plan' : 'Start a new plan'}</a></section>`);
-const asText = () => [plan.name, '', ...['agreed', 'waiting', 'changed', 'cost', 'other', 'talk', 'open'].flatMap(s => { const l = plan.items.filter(i => Share.state(i) === s); return l.length ? [STATES[s] + ':', ...l.map(i => `- ${i.room}, ${title(i)}: ${wants(i)}${i.c && i.n ? '. ' + i.n : ''}${i.r?.p ? `. Extra ${Costs.pounds(i.r.p)}` : ''}${i.r?.n ? `. Builder: ${i.r.n}` : ''}`), ''] : []; }), ...(plan.costs.some(x => x.k === 'found') || plan.quote !== '' ? costText() : [])].join('\n').trim();
+const asText = () => [plan.name, '', ...['agreed', 'waiting', 'changed', 'cost', 'other', 'talk', 'open'].flatMap(s => { const l = plan.items.filter(i => Share.state(i) === s); return l.length ? [STATES[s] + ':', ...l.map(i => `- ${i.room}, ${title(i)}: ${wants(i)}${i.c && i.n ? '. ' + i.n : ''}${i.ph ? '. Picture added' : ''}${i.r?.p ? `. Extra ${Costs.pounds(i.r.p)}` : ''}${i.r?.n ? `. Builder: ${i.r.n}` : ''}`), ''] : []; }), ...(plan.costs.some(x => x.k === 'found') || plan.quote !== '' ? costText() : [])].join('\n').trim();
 function costText() { const w = Share.sums(plan); return [`Quote: ${w.quote === '' ? 'not entered' : Costs.pounds(w.quote)}`, ...plan.costs.filter(x => x.k === 'found').map(x => `- ${x.w}: ${amount(x)}. ${COST[w.at[x.id]]}`), `Extras agreed: ${Costs.pounds(w.agreed)}`, ...(w.expect === '' ? [] : [`Agreed total: ${Costs.pounds(w.expect)}`])]; }
 
 const BOARD = window.PLAN_BOARD || '/feedback', board = () => `<a class="line-btn" href="${esc(BOARD)}" data-news="">Ideas and feedback</a>`;
@@ -329,7 +339,9 @@ const DO = {
   add: () => go('add'), send, reply, done: () => go('list'),
   remove: () => { const n = plan.items.findIndex(i => 'item-' + i.id === location.hash.slice(1)), [gone] = plan.items.splice(n, 1); save(); go('list'); toast('Removed.', () => { plan.items.splice(n, 0, gone); save(); show(); }); },
   accept: () => { const i = item(location.hash.slice(6)); i.r.yes = true; save(); edit(i); toast('Accepted. Send the changes so your builder knows.'); },
-  take: () => { const i = item(location.hash.slice(6)); i.o = i.r.o; i.r = { ...i.r, s: 'ok', m: Share.mark(i) }; delete i.r.o; save(); edit(i); toast('Agreed. Send the changes so your builder knows.'); },
+  take: () => { const i = item(location.hash.slice(6)), was = structuredClone(i), had = !!i.ph; i.o = i.r.o; delete i.ph; i.r = { ...i.r, s: 'ok', m: Share.mark(i) }; delete i.r.o; save(); edit(i); // their picture showed the old choice
+    toast(had ? 'Agreed, and your picture was taken off. Send the changes.' : 'Agreed. Send the changes so your builder knows.', had && (() => { const n = plan.items.indexOf(i); if (n >= 0) plan.items[n] = was; save(); show(); })); },
+  unpic: () => { const i = item(location.hash.slice(6)), was = { ph: i.ph, o: i.o }; delete i.ph; if (i.o === 'own') i.o = ''; if (i.r?.yes && i.r.m !== Share.mark(i)) delete i.r.yes; save(); edit(i); toast('Picture removed.', () => { Object.assign(i, was); save(); show(); }); },
   mine: () => { plan = builder.plan; sent = null; builder = null; save(); go('list'); },
   text: () => navigator.clipboard.writeText(asText()).then(() => { $('menu-msg').textContent = 'Copied. Keep it with your written agreement.'; }, () => sheet('Your plan', `<p class="message">${esc(asText())}</p>`)),
   paste: () => { sheet('Add my builder’s answers', '<label class="lab">Paste the whole message<textarea id="pasted"></textarea></label><button type="button" class="btn" data-do="pasted">Add the answers</button><p class="msg" id="paste-msg" role="alert"></p>'); $('pasted').focus(); },

@@ -6,7 +6,7 @@ A web app that helps UK homeowners and builders expect the same thing. They agre
 
 ## The work plan
 
-1. The homeowner picks the rooms and chooses how each part should look from drawings. Each choice says when it needs settling.
+1. The homeowner picks the rooms and chooses how each part should look from drawings, or adds a picture of their own. A plan holds up to four pictures, as small copies. Each choice says when it needs settling.
 2. They send a link, on WhatsApp or any other way. The builder needs no account. They say what is included, what costs extra, and when they need each decision.
 3. Before work starts, the builder can price what might turn up, such as rotten boards. The homeowner can agree a number they may do without asking.
 4. If something is found, the builder sends a price and a photo. The homeowner says yes, no, or asks a question.

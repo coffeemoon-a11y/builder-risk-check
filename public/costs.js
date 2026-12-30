@@ -9,6 +9,7 @@ const Costs = (() => {
     Kitchen: [['Old wiring that can’t be added to', 'job'], ['Uneven floor that needs levelling', 'room'], ['Walls that need new plaster', 'wall']],
     Any: [['Damp or rot behind a wall or floor', 'job'], ['Materials that contain asbestos', 'job']]
   };
+  const jpeg = v => typeof v === 'string' && v.length <= MAX_PHOTO && /^\/9j\/[A-Za-z0-9+/]+=*$/.test(v); // small photos only, and nothing but a JPEG
   const round = n => Math.round(n * 100) / 100;
   const money = v => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v.replace(/[£,\s]/g, '')) : NaN; return Number.isFinite(n) && n >= 0 && n <= 1e6 ? round(n) : ''; };
   const pounds = n => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -26,7 +27,7 @@ const Costs = (() => {
       else {
         y.q = Math.min(9999, money(x.q) || 0); if (y.p === '' || !y.q) continue;
         y.from = id(x.from);
-        if (typeof x.ph === 'string' && x.ph.length <= MAX_PHOTO && /^\/9j\/[A-Za-z0-9+/]+=*$/.test(x.ph)) y.ph = x.ph; // a JPEG only
+        if (jpeg(x.ph)) y.ph = x.ph;
       }
       seen.add(x.id); out.push(y);
     }
@@ -68,6 +69,6 @@ const Costs = (() => {
     return n;
   }
   const decide = (x, s, a = '') => { x.s = s; x.a = a; x.m = mark(x); };
-  return { MIGHT, MAX, MAX_PHOTO, money, pounds, total, mark, clean, work, merge, decide };
+  return { MIGHT, MAX, MAX_PHOTO, jpeg, money, pounds, total, mark, clean, work, merge, decide };
 })();
 if (typeof module === 'object') module.exports = Costs;
