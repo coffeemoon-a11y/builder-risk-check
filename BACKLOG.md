@@ -4,20 +4,20 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## To do
 
-1. **Check hosting set-up** against current Cloudflare guidance, and write the release steps.
-2. **Accessibility check** against WCAG 2.2 AA: keyboard, screen reader names, contrast and text size.
-3. **Reminder before a payment**, as a calendar file, so no account or server is needed.
+1. **Accessibility check** against WCAG 2.2 AA: keyboard, screen reader names, contrast and text size.
+2. **Reminder before a payment**, as a calendar file, so no account or server is needed.
 
 ## Waiting
 
 - **From the review, for the owner to decide:** who the app is for first, whether a large sum paid ahead should raise the risk, how much help to give once a builder has gone, private or public comments, and what to measure.
-- **Release:** needs a hosting account and the owner's yes.
+- **Release:** needs a free Cloudflare account and the owner's yes. The steps are in `RELEASE.md`.
 - **Live company lookup:** needs a free Companies House key.
 - **Reading a contract with AI:** left out because each use costs money. It needs a spending cap and an accuracy test first.
 - **Solicitor's review** of the legal content.
 
 ## Done
 
+- 30 December 2026: hosting set-up checked against Cloudflare's guidance. Request logs are off, because they can hold visitors' addresses, comments have an off switch, and the release steps are written.
 - 30 December 2026: save a job as a file and open it on another phone. Only known answers are kept when a file is opened.
 - 29 December 2026: fixes from an independent review. An example no longer replaces a saved job, the survey carries on where it stopped, the headline leads with the most urgent fact, a paid figure above the price is questioned, and advice changes when a job is finished or fully paid.
 - 29 December 2026: a list of what finished looks like for ten kinds of stage, with sources, ticks and a message about what is left.

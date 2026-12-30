@@ -1,0 +1,72 @@
+# Release
+
+Cloudflare's guidance was checked on 30 December 2026. The steps have not been run on a real account yet. Only release with the owner's yes.
+
+## What it costs
+
+Nothing on the Free plan. Stay on that plan: going over a limit then stops part of the app instead of creating a bill.
+
+| Free limit, per day | What uses it | At the limit |
+|---|---|---|
+| Pages, scripts and pictures: unlimited | Opening the app | Not limited |
+| 100,000 server requests | Two each time the app opens, plus comments and lookups | Comments and lookup stop. The check still works |
+| 5 million database rows read | Up to 50 each time comments are shown | Comments stop. The check still works |
+| 100,000 database rows written | Sending and checking comments | New comments fail |
+
+Limits reset at midnight UTC and are shared by everything in the account. Sources: [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [static files](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations), [database pricing](https://developers.cloudflare.com/d1/platform/pricing/), [database limit since September 2026](https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/).
+
+Two things the guidance does not say: whether sign-up asks for a payment card, and which plans include the rate limits this app uses against spam. Check both at the first release.
+
+## First release
+
+1. **Make a free account** at cloudflare.com and confirm the email address.
+2. **Choose the web address.** In Workers & Pages, select Change next to "Your subdomain". The app's address will be `builder-risk-check.<subdomain>.workers.dev`, so **pick a subdomain without a personal name in it**.
+3. **Sign in** on a computer with Node 22.19 or later, in this folder:
+
+       npm install
+       npx wrangler login
+
+4. **Create the database in the EU.** This can't be changed afterwards.
+
+       npx wrangler d1 create builder-risk-check --jurisdiction eu
+
+   Put the `database_id` it prints into `wrangler.jsonc` in place of the zeros. The id is not a secret.
+5. **Test, then release.** Comments stay off until step 6.
+
+       npm test
+       npm run deploy
+
+6. **Set the key for checking comments.** Use a password manager to make one of at least 20 characters. Never put it in this folder: the repository is public.
+
+       npx wrangler secret put ADMIN_KEY
+
+7. **Company lookup, optional.** With a free Companies House key: `npx wrangler secret put COMPANIES_HOUSE_KEY`.
+
+## Check after every release
+
+- Open the address on a real iPhone and a real Android phone. Finish the survey and see a result.
+- Add it to the home screen, switch on flight mode and open it again.
+- Send a comment. It must not appear to anyone else. Approve it at `/admin`, see it appear, then delete it.
+- In the Cloudflare dashboard, open the app's Observability page. No requests should be listed.
+- If lookup is on, look up one company and compare it with the public register.
+
+## Later releases
+
+Run `npm test`, then `npm run deploy`. If a file in `public/` changed, raise the number in `public/sw.js` first.
+
+## If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| The new version is broken | `npx wrangler rollback`, then choose the last good version. It does not change the database |
+| Comments are being abused | Set `COMMENTS` to `"off"` in `wrangler.jsonc`, then `npx wrangler deploy` |
+| Comments were lost | `npx wrangler d1 time-travel restore builder-risk-check --timestamp="2027-01-01T12:00:00+00:00"` with the right time. It goes back at most 7 days and replaces everything newer, including deletions people asked for |
+| The admin key may be known to others | Run step 6 again with a new key |
+| Errors with no clear cause | `npx wrangler tail` shows requests live, without storing them. They can include visitors' addresses, so don't save the output |
+| The whole app must go offline | Set `workers_dev` to `false` in `wrangler.jsonc`, then `npx wrangler deploy`. Phones that opened it before keep an offline copy |
+
+## Settings that matter
+
+- **Request logs are off.** Cloudflare turns them on for new apps and keeps them for up to 7 days, and they can hold visitors' addresses. That would break the privacy page. [Source](https://developers.cloudflare.com/workers/observability/logs/workers-logs/).
+- **Spam limits use the visitor's address**, because there are no accounts. People on one mobile network can share an address, so the limits are per minute and short. They are approximate, and separate in each Cloudflare location. [Source](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
+- **The free `workers.dev` address** is meant for hobby projects. Move to a domain name if people come to depend on the app; that costs money, so it needs the owner's yes. [Source](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/).

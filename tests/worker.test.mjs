@@ -38,6 +38,20 @@ test('admin needs the right key, and a short key switches admin and comments off
   assert.equal((await call(weak, '/api/admin/comments', 'GET', null, { Authorization: 'Bearer short' })).status, 503);
   assert.equal((await call(weak, '/api/features')).body.comments, false);
 });
+test('comments can be switched off, and people can still delete their own', async () => {
+  const e = env(), { body: c } = await call(e, '/api/comments', 'POST', say('Mine'));
+  await call(e, '/api/admin/comments/' + c.id, 'PATCH', { status: 'public' }, auth);
+  const off = { ...e, COMMENTS: 'off' };
+  assert.equal((await call(off, '/api/features')).body.comments, false);
+  assert.equal((await call(off, '/api/comments')).status, 503);
+  assert.equal((await call(off, '/api/comments', 'POST', say('New'))).status, 503);
+  assert.equal((await call(off, '/api/admin/comments', 'GET', null, auth)).body.comments.length, 1);
+  assert.equal((await call(off, '/api/comments/' + c.id, 'DELETE', { token: c.token })).status, 200);
+});
+test('the hosting settings keep the promise that no visitor addresses are stored', () => {
+  const c = fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(c, /"observability": \{ "enabled": false \}/);
+});
 test('only the sender can delete a comment', async () => {
   const e = env(), { body: c } = await call(e, '/api/comments', 'POST', say('Mine'));
   assert.equal((await call(e, '/api/comments/' + c.id, 'DELETE', { token: 'guess' })).status, 404);

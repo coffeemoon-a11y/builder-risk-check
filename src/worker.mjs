@@ -107,8 +107,10 @@ async function company(request, env, url) {
 async function route(request, env) {
   const url = new URL(request.url), path = url.pathname, origin = request.headers.get('Origin');
   if (origin && origin !== url.origin) throw fail(403, 'Not allowed from another site');
-  if (path === '/api/features') return json({ lookup: !!env.COMPANIES_HOUSE_KEY, comments: !!env.DB && (env.ADMIN_KEY || '').length >= 20 });
+  const comments = env.COMMENTS !== 'off' && !!env.DB && (env.ADMIN_KEY || '').length >= 20; // no key means nobody could check them
+  if (path === '/api/features') return json({ lookup: !!env.COMPANIES_HOUSE_KEY, comments });
   if (path.startsWith('/api/admin/')) return admin(request, env, path);
+  if (path === '/api/comments' && !comments) throw fail(503, 'Comments are switched off for now');
   if (path === '/api/comments' && request.method === 'GET') {
     const { results } = await env.DB.prepare("SELECT id, created, kind, body FROM comments WHERE status = 'public' ORDER BY created DESC LIMIT 50").all();
     return json(results);

@@ -37,6 +37,7 @@ One serious sign, or three medium ones, means high risk. If too much is unchecke
 | `src/learn.mjs` | Turns approved comments into suggestions |
 | `migrations/` | The comments database |
 | `tests/` | Automated tests |
+| `RELEASE.md` | How to release, check, undo and switch off |
 
 ## Run it
 

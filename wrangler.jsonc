@@ -3,6 +3,12 @@
   "main": "src/worker.mjs",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "workers_dev": true,
+  "preview_urls": false, // no second public address with an older version
+  // Cloudflare logs each request, with the visitor's address, unless this is off. The privacy page says we keep none.
+  "observability": { "enabled": false },
+  // "off" hides comments and stops new ones. People can still delete their own, and /admin still works.
+  "vars": { "COMMENTS": "on" },
   // Replace database_id with the one Cloudflare gives when the database is created.
   "d1_databases": [{ "binding": "DB", "database_name": "builder-risk-check", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
   "ratelimits": [
