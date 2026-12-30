@@ -202,14 +202,43 @@ $('own').addEventListener('click', () => mine ? backToMine() : startOwn());
 let sure = false;
 const askAgain = on => { sure = on; $('clear').textContent = on ? 'This replaces your job. Tap again to start' : 'Start a new survey'; };
 $('clear').addEventListener('click', () => {
-  const saved = example ? mine?.d : d;
-  if (!sure && saved?.stages.some(s => Number(s.price) || s.name)) return askAgain(true);
+  if (!sure && hasJob()) return askAgain(true);
   askAgain(false); startOwn();
 });
 $('menu').addEventListener('close', () => askAgain(false));
 document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => { load(copy(EXAMPLES[b.dataset.ex]), true); go('result'); }));
+// ---- Moving a job to another phone, as a file ----
+const saved = () => example ? mine : { d, quotes };
+const hasJob = () => !!saved()?.d.stages.some(s => Number(s.price) || s.name) || !!saved()?.d.at;
+let opened = null;
+const copyNote = (text, job = null) => { $('copy-msg').textContent = text; opened = job; $('use-copy').hidden = !job; };
+$('save-copy').addEventListener('click', async () => {
+  const { d: job, quotes: words } = saved(), name = `builder-check-${new Date().toISOString().slice(0, 10)}.txt`;
+  const file = new File([JobCopy.write(job, words)], name, { type: 'text/plain' });
+  // Phones open their share sheet, so the copy can go to Files, AirDrop or a message. Computers download it.
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return copyNote('Open that file from this menu on the other phone.'); }
+    catch (x) { if (x.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'), url = URL.createObjectURL(file);
+  a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  copyNote(`Saved as ${name}. It holds your answers, so only share it with people you trust.`);
+});
+function useCopy({ job, quotes: words }) { load(job, false); quotes = words; redraw(); toast('Opened your saved copy.', true); go('result'); }
+$('open-copy').addEventListener('click', () => { copyNote(''); $('copy-file').click(); });
+$('copy-file').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    if (file.size > JobCopy.MAX_BYTES) throw Error('That isn’t a saved builder check.');
+    const found = JobCopy.read(await file.text(), { blank, terms: E.TERMS.map(t => t[0]), behaviour: BEHAVIOUR.map(b => b[0]), kinds: Object.keys(Finished.KINDS), choices: Object.fromEntries(Object.values(QUESTIONS).flat().map(q => [q[0], q[2].map(o => o[0])])) });
+    if (hasJob()) { copyNote('You already have a job here. Opening this copy replaces it.', found); $('use-copy').focus(); } else useCopy(found);
+  } catch (x) { copyNote(x.message); }
+});
+$('use-copy').addEventListener('click', () => { if (opened) useCopy(opened); });
+$('menu').addEventListener('close', () => copyNote(''));
+
 $('undo').addEventListener('click', () => { if (!prev) return; ({ d, example, quotes, mine } = prev); prev = null; $('toast').hidden = true; redraw(); if (document.body.dataset.view === 'survey') go('result'); });
-$('open-menu').addEventListener('click', () => $('menu').showModal());
+$('open-menu').addEventListener('click', () => { $('save-copy').hidden = !hasJob(); $('menu').showModal(); });
 $('close-menu').addEventListener('click', () => $('menu').close());
 $('menu').addEventListener('click', e => { if (e.target === $('menu')) $('menu').close(); });
 

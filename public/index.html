@@ -118,6 +118,10 @@
   <button type="button" class="line-btn" data-ex="ahead">A kitchen, paid ahead</button>
   <button type="button" class="line-btn" data-ex="steady">A bathroom, going well</button>
   <button type="button" class="line-btn" data-ex="start">An extension, not started</button>
+  <div id="copies"><h3>Move your job to another phone</h3>
+  <button type="button" class="line-btn" id="save-copy">Save a copy</button>
+  <button type="button" class="line-btn" id="open-copy">Open a saved copy</button><input type="file" id="copy-file" accept=".txt,.json,text/plain,application/json" aria-label="Saved copy" hidden>
+  <p class="msg" id="copy-msg" role="status"></p><button type="button" class="btn" id="use-copy" hidden>Replace my job with this copy</button></div>
   <div id="install" hidden><h3>Keep it on your phone</h3><button type="button" class="btn quiet" id="add-home" hidden>Add to home screen</button>
   <p id="ios" hidden>Tap Share, then Add to Home Screen. Do that before you enter your job, because the home screen version keeps its own copy of your answers.</p></div>
   <p class="fine">Your answers stay on this device. No builder is rated publicly. <a href="/privacy">Privacy</a></p>
@@ -127,6 +131,7 @@
 <script src="/engine.js"></script>
 <script src="/house.js"></script>
 <script src="/finished.js"></script>
+<script src="/copy.js"></script>
 <script src="/survey.js"></script>
 <script src="/app.js"></script>
 </body>

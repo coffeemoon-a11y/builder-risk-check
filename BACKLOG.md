@@ -4,10 +4,9 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## To do
 
-1. **Save and open a copy** of a job as a file, so it can move between phones. On iPhone the home screen version doesn't share answers with Safari.
-2. **Check hosting set-up** against current Cloudflare guidance, and write the release steps.
-3. **Accessibility check** against WCAG 2.2 AA: keyboard, screen reader names, contrast and text size.
-4. **Reminder before a payment**, as a calendar file, so no account or server is needed.
+1. **Check hosting set-up** against current Cloudflare guidance, and write the release steps.
+2. **Accessibility check** against WCAG 2.2 AA: keyboard, screen reader names, contrast and text size.
+3. **Reminder before a payment**, as a calendar file, so no account or server is needed.
 
 ## Waiting
 
@@ -19,6 +18,7 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## Done
 
+- 30 December 2026: save a job as a file and open it on another phone. Only known answers are kept when a file is opened.
 - 29 December 2026: fixes from an independent review. An example no longer replaces a saved job, the survey carries on where it stopped, the headline leads with the most urgent fact, a paid figure above the price is questioned, and advice changes when a job is finished or fully paid.
 - 29 December 2026: a list of what finished looks like for ten kinds of stage, with sources, ticks and a message about what is left.
 - 29 December 2026: a survey that asks one short question per screen, then shows the result.

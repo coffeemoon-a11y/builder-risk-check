@@ -82,7 +82,7 @@ progress{flex:1;height:8px;border:0;border-radius:4px;overflow:hidden;appearance
 #q-error{font-weight:600;color:var(--brick-text)}
 
 /* Result */
-#carry-on{margin-bottom:18px}
+#carry-on{margin-bottom:18px}#use-copy{margin-top:12px}
 .next{display:flex;align-items:center;gap:12px;margin:10px 0 6px;padding:16px 16px 16px 18px;border-radius:18px;background:var(--act);color:var(--on-act);text-decoration:none}
 .next span{flex:1}.next b{display:block;font-size:17px;line-height:1.3}.next:focus-visible{outline-offset:2px}
 .next::after,summary::after{content:"";flex:none;width:9px;height:9px;margin:0 5px;border:solid currentColor;border-width:2.4px 2.4px 0 0;transform:rotate(45deg)}
