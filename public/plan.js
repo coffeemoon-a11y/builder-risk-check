@@ -259,7 +259,7 @@ async function send() {
   const packed = await Share.pack({ ...plan, costs: plan.costs.map(({ ph, ...x }) => x) }); // the builder already has the photos
   if (PREVIEW) { openAsBuilder(Share.cleanPlan(await Share.unpack(packed), CHOICES)); history.pushState(null, '', '#builder'); show(); toast('This is what your builder would see.'); return; }
   sendSheet('Send to my builder', `Hello, here’s how I’d like the work to look for “${plan.name}”. Please open the link to tell me what’s included, what costs extra and what might turn up.${decided()}`, linkFor('plan', packed),
-    'The plan travels inside the link. We don’t keep a copy. Anyone with the link can read it, so leave out private details.', words(plan), () => { sent = stamp(plan); save(); });
+    'The plan travels inside the link. We don’t keep a copy. Anyone with the link can read it, so leave out private details. The browser history on any phone that opens it may keep the plan too.', words(plan), () => { sent = stamp(plan); save(); });
 }
 // The message says each decision in words too, so it is clear even without opening the link.
 function decided() {
@@ -277,7 +277,7 @@ async function reply() {
   if (lost) { builder.tab = 'looks'; builderPage(); toast('Pick or describe what you’d suggest.'); $('page').querySelector(`[data-id="${lost[0]}"]`).scrollIntoView({ block: 'center' }); return; }
   const packed = await Share.pack({ v: 1, plan: builder.plan.id, at: Date.now(), r, costs });
   if (PREVIEW) { const a = Share.cleanAnswers(await Share.unpack(packed), CHOICES, plan); builder = null; take(a); return; }
-  sendSheet('Send my answers', `Hello, here are my answers about “${builder.plan.name}”.${found.map(x => `\nFound: ${x.w}, ${Costs.pounds(Costs.total(x))}.`).join('')} Please open the link on the phone that has your plan${found.length ? ', and say yes or no before it’s covered up' : ''}.`, linkFor('answer', packed), 'Send this back to the homeowner. The answers travel inside the link.', words({ items: Object.values(r).map(x => ({ r: x })), costs }));
+  sendSheet('Send my answers', `Hello, here are my answers about “${builder.plan.name}”.${found.map(x => `\nFound: ${x.w}, ${Costs.pounds(Costs.total(x))}.`).join('')} Please open the link on the phone that has your plan${found.length ? ', and say yes or no before it’s covered up' : ''}.`, linkFor('answer', packed), 'Send this back to the homeowner. The answers travel inside the link, and the browser history on the phone that opens it may keep them.', words({ items: Object.values(r).map(x => ({ r: x })), costs }));
 }
 function take(a) {
   const then = new Map([...plan.items, ...plan.costs].map(x => [x.id, JSON.stringify(x)]));
@@ -287,7 +287,7 @@ function take(a) {
 }
 const OPEN = 'work-plan-open';
 async function receive(found) {
-  // Take the plan out of the address bar, so it doesn't stay in the browser's history. This tab keeps it until it is closed.
+  // Take the plan out of the address bar and the back button. The browser's own history may still hold the full link, and a page can't remove it.
   try { sessionStorage.setItem(OPEN, JSON.stringify(found)); } catch {}
   history.replaceState(null, '', found.kind === 'plan' ? '#builder' : '#answers');
   try {

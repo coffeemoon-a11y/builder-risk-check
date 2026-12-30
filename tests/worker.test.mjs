@@ -141,6 +141,22 @@ test('hidden comments go after 30 days, unless the writer asked again', async ()
   e.raw.prepare("UPDATE comments SET moved = '2026-01-01' WHERE body IN ('old', 'asked')").run(); await call(e, '/api/report', 'POST', { target: made[1].id, token: made[1].token });
   await worker.scheduled({}, e); assert.deepEqual(e.raw.prepare('SELECT body FROM comments ORDER BY body').all().map(x => x.body), ['asked', 'new']);
 });
+test('with replies off, approved replies are hidden too', async () => {
+  const e = env(), a = await post(e, 'first'), ok = c => call(e, '/api/admin/comments/' + c.id, 'PATCH', { status: 'public' }, auth); await ok(a);
+  const r = (await call(e, '/api/comments', 'POST', say('second', { parent: a.id }))).body; await ok(r); const off = { ...e, REPLIES: 'off' }, list = [{ id: a.id, token: a.token }];
+  assert.equal((await call(e, '/api/feedback')).body.comments.length, 2); assert.deepEqual((await call(off, '/api/feedback')).body.comments.map(c => c.body), ['first']);
+  assert.equal((await call(e, '/api/mine', 'POST', { list })).body[0].replies, 1); assert.equal((await call(off, '/api/mine', 'POST', { list })).body[0].replies, 0);
+});
+test('reports refuse contact details, and a list is not an id', async () => {
+  const e = env(), a = await post(e, 'x'); await call(e, '/api/admin/comments/' + a.id, 'PATCH', { status: 'public' }, auth);
+  assert.equal((await call(e, '/api/report', 'POST', { target: a.id, why: 'other', body: 'ring 07700 900123' })).status, 400);
+  assert.equal((await call(e, '/api/vote', 'POST', { target: [a.id], v: 1, voter: a.id })).status, 400);
+  assert.equal((await call(e, '/api/report', 'POST', { target: [a.id] })).status, 404); assert.equal((await call(e, '/api/comments', 'POST', say('y', { parent: [a.id] }))).status, 404);
+});
+test('comments nobody checked go after 60 days', async () => {
+  const e = env(); for (const t of ['old', 'new']) await call(e, '/api/comments', 'POST', say(t)); e.raw.prepare("UPDATE comments SET created = '2026-01-01' WHERE body = 'old'").run();
+  await worker.scheduled({}, e); assert.deepEqual(e.raw.prepare('SELECT body FROM comments').all().map(x => x.body), ['new']);
+});
 test('the rate limit stops a flood', async () => {
   assert.equal((await call(env({ COMMENT_LIMIT: { limit: async () => ({ success: false }) } }), '/api/comments', 'POST', say('hi'))).status, 429);
 });

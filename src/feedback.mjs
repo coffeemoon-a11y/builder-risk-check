@@ -4,12 +4,13 @@
 import { json, fail, sha, limit, readJson } from './http.mjs';
 
 const LEVELS = ['high', 'medium', 'low', 'unsure'], TOPIC = ['listening', 'proposed', 'doing', 'done', 'no'], WHY = ['illegal', 'names', 'abuse', 'other'];
-const MAX_PENDING = 500, MAX_BODY = 1000, ID = /^[0-9a-f-]{36}$/;
+const MAX_PENDING = 500, MAX_BODY = 1000, isId = v => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v);
 const day = () => new Date().toISOString().slice(0, 10);
 const words = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 
 // Contact details are refused outright, so they are never stored. Everything else is a hint for the moderator.
 const PRIVATE = [[/\S+@\S+\.\S+/, 'email address'], [/(?:\+?\d[\s-]?){9,}/, 'phone or account number'], [/\b[a-z]{1,2}\d[a-z\d]? ?\d[a-z]{2}\b/i, 'postcode']];
+const refuse = body => { const no = PRIVATE.find(([r]) => r.test(body)); if (no) throw fail(400, `Please take out the ${no[1]}, then send it again.`); };
 export function flags(body) {
   const out = PRIVATE.filter(([r]) => r.test(body)).map(([, t]) => t);
   if (/\b\d+[a-z]?,? (?:[a-z][\w’']+ ){1,3}(?:road|rd|street|st|avenue|ave|lane|close|drive|way|gardens|crescent|terrace|court|grove|mews)\b/i.test(body)) out.push('may be an address');
@@ -39,7 +40,7 @@ async function erase(db, id) {
 async function board(db, on) {
   const topics = await all(db, 'SELECT * FROM topics ORDER BY created DESC, rowid DESC LIMIT 100');
   const comments = await all(db, "SELECT id, created, kind, body, topic, parent, votes FROM comments WHERE status = 'public' ORDER BY created DESC, rowid DESC LIMIT 300");
-  return json({ topics, comments, replies: on.replies });
+  return json({ topics, comments: on.replies ? comments : comments.filter(c => !c.parent), replies: on.replies });
 }
 
 async function add(db, request, kinds, on) {
@@ -48,13 +49,13 @@ async function add(db, request, kinds, on) {
   if (!kinds.includes(v.kind)) throw fail(400, 'Choose what your comment is about');
   if (!body) throw fail(400, 'Write a comment first');
   if (body.length > MAX_BODY) throw fail(400, `Keep it under ${MAX_BODY} characters`);
-  const no = PRIVATE.find(([r]) => r.test(body)); if (no) throw fail(400, `Please take out the ${no[1]}, then send it again.`);
+  refuse(body);
   let topic = '', parent = '';
   if (v.parent) {
     if (!on.replies) throw fail(403, 'Replies are switched off');
-    const p = ID.test(v.parent) && await one(db, "SELECT id, topic, parent FROM comments WHERE id = ? AND status = 'public'", v.parent); if (!p) throw fail(404, 'That comment is no longer here');
+    const p = isId(v.parent) && await one(db, "SELECT id, topic, parent FROM comments WHERE id = ? AND status = 'public'", v.parent); if (!p) throw fail(404, 'That comment is no longer here');
     parent = p.parent || p.id; topic = p.topic; // replies stay one level deep
-  } else if (v.topic) { if (!ID.test(v.topic) || !await one(db, 'SELECT id FROM topics WHERE id = ?', v.topic)) throw fail(404, 'That idea is no longer here'); topic = v.topic; }
+  } else if (v.topic) { if (!isId(v.topic) || !await one(db, 'SELECT id FROM topics WHERE id = ?', v.topic)) throw fail(404, 'That idea is no longer here'); topic = v.topic; }
   const about = v.about && typeof v.about === 'object' ? v.about : {}, level = LEVELS.includes(about.level) ? about.level : null;
   const signs = level && Array.isArray(about.signs) ? [...new Set(about.signs)].filter(s => typeof s === 'string' && /^[a-z-]{2,30}$/.test(s)).slice(0, 30) : [];
   const { n } = await one(db, "SELECT COUNT(*) AS n FROM comments WHERE status = 'pending'"); if (n >= MAX_PENDING) throw fail(503, 'Comments are full for now. Please try again another day.');
@@ -65,7 +66,7 @@ async function add(db, request, kinds, on) {
 
 async function vote(db, request) {
   const { target, voter, v, fix } = await readJson(request);
-  if (!ID.test(target) || typeof voter !== 'string' || !ID.test(voter) || !(fix ? [1, 0, -1] : [1, 0]).includes(v)) throw fail(400, 'That vote is not valid');
+  if (!isId(target) || !isId(voter) || !(fix ? [1, 0, -1] : [1, 0]).includes(v)) throw fail(400, 'That vote is not valid');
   const t = await one(db, 'SELECT id, solution FROM topics WHERE id = ?', target), c = !t && await one(db, "SELECT topic FROM comments WHERE id = ? AND status = 'public'", target);
   if (!t && !c || fix && !t?.solution) throw fail(404, 'That is no longer here');
   const key = fix ? target + ':fix' : target, who = await sha('vote:' + voter);
@@ -75,18 +76,20 @@ async function vote(db, request) {
 }
 
 // What happened to the comments this phone sent. The secret given when a comment was sent proves whose it is.
-async function mine(db, request) {
+async function mine(db, request, on) {
   const { list } = await readJson(request), out = [];
   for (const x of (Array.isArray(list) ? list : []).slice(0, 30)) {
-    if (!ID.test(x?.id) || typeof x.token !== 'string') continue;
+    if (!isId(x?.id) || typeof x.token !== 'string') continue;
     const c = await one(db, "SELECT c.id, c.status, c.reason, c.topic, t.title, t.status AS stage, t.solution, t.note, (SELECT COUNT(*) FROM comments r WHERE r.parent = c.id AND r.status = 'public') AS replies FROM comments c LEFT JOIN topics t ON t.id = c.topic WHERE c.id = ? AND c.token_hash = ?", x.id, await sha(x.token));
+    if (c && !on.replies) c.replies = 0;
     out.push(c || { id: x.id, status: 'gone' });
   }
   return json(out);
 }
 
 async function report(db, request) {
-  const { target, token, why, body } = await readJson(request); if (!ID.test(target)) throw fail(404, 'That is no longer here');
+  const { target, token, why, body } = await readJson(request); if (!isId(target)) throw fail(404, 'That is no longer here');
+  refuse(words(body, 500));
   const own = typeof token === 'string'; // someone asking for another look at their own hidden comment
   const c = own ? await one(db, 'SELECT id FROM comments WHERE id = ? AND token_hash = ?', target, await sha(token)) : await one(db, "SELECT id FROM comments WHERE id = ? AND status = 'public'", target);
   if (!c) throw fail(404, 'That is no longer here');
@@ -103,7 +106,7 @@ export async function visitor(request, env, path, { kinds, on }) {
     if (typeof token !== 'string' || !await one(db, 'SELECT id FROM comments WHERE id = ? AND token_hash = ?', own, await sha(token))) throw fail(404, 'That comment was not found');
     await erase(db, own); return json({ ok: true });
   }
-  if (way === 'POST /api/mine') { await limit(env.VOTE_LIMIT, request); return mine(db, request); }
+  if (way === 'POST /api/mine') { await limit(env.VOTE_LIMIT, request); return mine(db, request, on); }
   if (!['GET /api/feedback', 'POST /api/comments', 'POST /api/vote', 'POST /api/report'].includes(way)) return;
   if (way === 'POST /api/report') { await limit(env.COMMENT_LIMIT, request); return report(db, request); }
   if (!on.comments) throw fail(503, 'Comments are switched off for now');
@@ -112,10 +115,10 @@ export async function visitor(request, env, path, { kinds, on }) {
   await limit(env.COMMENT_LIMIT, request); return add(db, request, kinds, on);
 }
 
-// Run once a day: hidden comments go after 30 days, unless the writer has asked for another look.
+// Run once a day: hidden comments go after 30 days, unless the writer has asked for another look. Ones nobody checked go after 60.
 export async function tidy(db) {
-  const old = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-  for (const { id } of await all(db, "SELECT id FROM comments WHERE status = 'hidden' AND moved < ? AND id NOT IN (SELECT target FROM reports WHERE why = 'again') LIMIT 200", old)) await erase(db, id);
+  const ago = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  for (const { id } of await all(db, "SELECT id FROM comments WHERE (status = 'hidden' AND moved < ? AND id NOT IN (SELECT target FROM reports WHERE why = 'again')) OR (status = 'pending' AND MAX(created, moved) < ?) LIMIT 200", ago(30), ago(60))) await erase(db, id);
 }
 
 // The moderator's side. The caller has already checked the key.
@@ -132,7 +135,7 @@ export async function moderator(request, env, path, extra) {
     const v = await readJson(request), c = await one(db, 'SELECT * FROM comments WHERE id = ?', id); if (!c) throw fail(404, 'That comment was not found');
     const status = v.status ?? c.status, topic = v.topic ?? c.topic;
     if (!['public', 'hidden', 'pending'].includes(status)) throw fail(400, 'Status must be public or hidden');
-    if (topic && (!ID.test(topic) || !await one(db, 'SELECT id FROM topics WHERE id = ?', topic))) throw fail(404, 'That group was not found');
+    if (topic && (!isId(topic) || !await one(db, 'SELECT id FROM topics WHERE id = ?', topic))) throw fail(404, 'That group was not found');
     await run(db, 'UPDATE comments SET status = ?, topic = ?, reason = ?, moved = ? WHERE id = ?', status, topic, status === 'hidden' ? words(v.reason ?? c.reason, 300) : '', status === c.status ? c.moved : day(), id);
     if (topic !== c.topic) await run(db, 'UPDATE comments SET topic = ? WHERE parent = ?', topic, id); // its replies move with it
     await count(db, id, c.topic); if (topic !== c.topic) await count(db, id, topic);
@@ -141,7 +144,7 @@ export async function moderator(request, env, path, extra) {
   if (what === 'topics' && !id && way === 'POST') {
     const v = await readJson(request), title = words(v.title, 100); if (!title) throw fail(400, 'Give the group a title');
     const t = crypto.randomUUID(); await run(db, 'INSERT INTO topics (id, created, title, body) VALUES (?, ?, ?, ?)', t, day(), title, words(v.body, 1000));
-    for (const c of (Array.isArray(v.ids) ? v.ids : []).slice(0, 50)) if (ID.test(c)) await run(db, 'UPDATE comments SET topic = ?1 WHERE id = ?2 OR parent = ?2', t, c);
+    for (const c of (Array.isArray(v.ids) ? v.ids : []).slice(0, 50)) if (isId(c)) await run(db, 'UPDATE comments SET topic = ?1 WHERE id = ?2 OR parent = ?2', t, c);
     await count(db, '', t); return json({ id: t }, 201);
   }
   if (what === 'topics' && id && way === 'PATCH') {

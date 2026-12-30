@@ -38,4 +38,8 @@ From [Ofcom's summary](https://www.ofcom.org.uk/online-safety/illegal-and-harmfu
 
 1. The owner reads this file, changes what is wrong and dates it.
 2. Use [Ofcom's guidance](https://www.ofcom.org.uk/online-safety/illegal-and-harmful-content/illegal-content-duties-under-the-online-safety-act) to finish the assessment and the check on children.
-3. To stay closest to the exemption, set `REPLIES` to `"off"` in `wrangler.jsonc`. Comments and votes on ideas still work.
+3. To stay closest to the exemption, `REPLIES` is `"off"` in `wrangler.jsonc` until the owner chooses. Comments and votes on ideas still work.
+
+## Why legitimate interests
+
+The purpose is to improve the app with the people who use it. Comments and votes are needed for that, and there is no lighter way to hear from users. We ask for no names or accounts, refuse contact details, check everything before it shows, delete what we hide, and let people delete their own. So the effect on them should be small. The owner should read this and agree with it before release.
