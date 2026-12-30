@@ -1,6 +1,6 @@
 {
-  "id": "/", "name": "Builder risk check", "short_name": "Builder check", "lang": "en-GB",
-  "description": "See whether you have paid your builder for work that is not finished.",
+  "id": "/", "name": "Work plan", "short_name": "Work plan", "lang": "en-GB",
+  "description": "Homeowners and builders agree how the work will look, before it is too late to change.",
   "start_url": "/", "scope": "/", "display": "standalone",
   "background_color": "#c9e0ea", "theme_color": "#c9e0ea",
   "icons": [

@@ -1,10 +1,20 @@
-# Builder risk check
+# Work plan
 
-A web app for UK homeowners. It shows whether you have paid your builder for work that is not finished, and what to do before the next payment. It works on iPhone, Android and computers, and can be added to the home screen. This is general information, not legal advice.
+A web app that helps UK homeowners and builders expect the same thing. They agree with pictures how the work will look, what happens if something hidden turns up, and what the bill should come to. It works on iPhone, Android and computers. A second part, the payment check, is private to the homeowner. This is general information, not legal advice.
 
 **Status:** in development, not released yet.
 
-## How it works
+## The work plan
+
+1. The homeowner picks the rooms and chooses how each part should look from drawings. Each choice says when it needs settling.
+2. They send a link, on WhatsApp or any other way. The builder needs no account. They say what is included, what costs extra, and when they need each decision.
+3. Before work starts, the builder can price what might turn up, such as rotten boards. The homeowner can agree a number they may do without asking.
+4. If something is found, the builder sends a price and a photo. The homeowner says yes, no, or asks a question.
+5. The expected total is the quote plus the extras agreed, so the final bill can be checked against it.
+
+**The plan travels inside the link**, after the `#`, which browsers don't send to a server. Nothing is stored online. The homeowner's phone holds the main copy, and only that copy can say yes to a cost. Each plan sent has a number, so an old link says so. Each answer remembers what it was about, so changing a choice or a price asks for a new answer.
+
+## The payment check, at `/check`
 
 1. You enter each payment stage: its price, what you have paid, and how much is finished.
 2. `public/engine.js` compares money paid with work finished. This is the main sign, and it works with or without a deposit.
@@ -25,7 +35,11 @@ One serious sign, or three medium ones, means high risk. If too much is unchecke
 | Path | Job |
 |---|---|
 | `public/engine.js` | Rules, cut-offs, legal text and sources |
-| `public/app.js`, `index.html`, `style.css` | The four tabs: Result, Payments, Checks and Advice |
+| `public/index.html`, `plan.js`, `plan.css` | The work plan, for the homeowner and the builder |
+| `public/pictures.js` | The choices and their drawings |
+| `public/share.js` | Packing a plan into a link, reading it safely, and who agreed to what |
+| `public/costs.js` | Extra costs: prices, limits, decisions and totals |
+| `public/app.js`, `check.html`, `style.css` | The payment check: Result, Payments, Checks and Advice |
 | `public/finished.js` | What finished looks like for common stages, with sources |
 | `public/copy.js` | Saving a job as a file and opening it safely |
 | `public/survey.js` | The survey: which question comes next, one per screen |
@@ -52,6 +66,9 @@ Add `COMPANIES_HOUSE_KEY=...` to `.dev.vars` to try company lookup. Comments are
 
 ## Known limits
 
+- Sending through WhatsApp has not been tried on real phones. Links with a photo are long, about 10,000 characters.
+- If the homeowner clears their browser, the plan is gone. Any link they sent can bring it back.
+- On an iPhone, a plan made from the home screen is kept apart from Safari, so a builder's answer may need pasting in.
 - The cut-offs are judgement. They have not been tested on real builders.
 - The tests use made-up jobs. They show that the rules do what was intended, not that they predict anything.
 - Company lookup has only run on made-up records, not on the live service.

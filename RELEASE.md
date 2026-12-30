@@ -20,7 +20,7 @@ Two things the guidance does not say: whether sign-up asks for a payment card, a
 ## First release
 
 1. **Make a free account** at cloudflare.com and confirm the email address.
-2. **Choose the web address.** In Workers & Pages, select Change next to "Your subdomain". The app's address will be `builder-risk-check.<subdomain>.workers.dev`, so **pick a subdomain without a personal name in it**.
+2. **Choose the web address.** In Workers & Pages, select Change next to "Your subdomain". The app's address will be `home-work-plan.<subdomain>.workers.dev`, so **pick a subdomain without a personal name in it**.
 3. **Sign in** on a computer with Node 22.19 or later, in this folder:
 
        npm install
@@ -44,9 +44,10 @@ Two things the guidance does not say: whether sign-up asks for a payment card, a
 
 ## Check after every release
 
-- Open the address on a real iPhone and a real Android phone. Finish the survey and see a result.
+- Open the address on a real iPhone and a real Android phone. Start a plan at `/`, and finish the survey at `/check`.
 - Add it to the home screen, switch on flight mode and open it again.
-- Send a comment. It must not appear to anyone else. Approve it at `/admin`, see it appear, then delete it.
+- Make a plan, send it on WhatsApp to a second phone, answer it there and send it back. Try one answer with a photo. The answers must arrive, and changes must be marked as new.
+- Send a comment on the payment check. It must not appear to anyone else. Approve it at `/admin`, see it appear, then delete it.
 - In the Cloudflare dashboard, open the app's Observability page. No requests should be listed.
 - If lookup is on, look up one company and compare it with the public register.
 

@@ -1,5 +1,5 @@
 {
-  "name": "builder-risk-check",
+  "name": "home-work-plan", // shows in the web address, which builders see too
   "main": "src/worker.mjs",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },

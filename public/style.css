@@ -158,3 +158,4 @@ dialog::backdrop{background:rgb(8 26 34/.55)}dialog .row{justify-content:space-b
 .band{padding:28px max(20px,calc(50vw - 380px))}.band.top{background:var(--sky)}.band h2{margin:26px 0 8px}
 .list{list-style:none}.list li{padding:14px 0;border-top:1.5px solid var(--line)}.small{font-size:14px}
 .band .go,.band .row button{width:auto;min-height:44px;padding:0 18px;border-radius:14px}.band .row button:not(.go){border:2px solid var(--ink);background:none;font-weight:600}
+a.line-btn{display:flex;align-items:center;text-decoration:none}

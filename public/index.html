@@ -3,136 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Builder risk check</title>
-<meta name="description" content="A private check for UK homeowners: see whether you have paid your builder for work that is not finished, and what to do next.">
+<title>Work plan</title>
+<meta name="description" content="Homeowners and builders agree what each piece of work will look like, with pictures, before it is too late to change.">
 <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/plan.css">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Builder check">
+<meta name="apple-mobile-web-app-title" content="Work plan">
 <meta name="theme-color" content="#c9e0ea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#16323d" media="(prefers-color-scheme: dark)">
 </head>
-<body data-view="start">
-<header class="bar">
-  <p class="name" id="job">Builder check</p>
-  <button type="button" class="pill" id="own">Check my job</button>
-  <button type="button" class="icon" id="open-menu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
-</header>
-
-<main>
-<section id="start" aria-labelledby="h-start">
-  <h1 id="h-start" tabindex="-1">Have you paid your builder too much, too soon?</h1>
-  <p>Answer about 15 short questions. You’ll see your risk, the warning signs and what to do next.</p>
-  <div id="start-house"></div>
-  <button type="button" class="btn" id="begin">Start</button>
-  <button type="button" class="link" id="see-example">See an example result</button>
-  <p class="fine">No account needed. Your answers stay on this device.</p>
-</section>
-
-<section id="survey" aria-labelledby="q-title">
-  <div class="q-bar"><button type="button" class="icon" id="q-back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><progress id="q-progress" max="1" value="0" aria-hidden="true"></progress><button type="button" class="link" id="q-exit">Finish later</button></div>
-  <form id="q-form" autocomplete="off" novalidate><p class="q-count" id="q-count"></p><h1 id="q-title" tabindex="-1"></h1><p id="q-help"></p><div id="q-body"></div><p class="msg" id="q-error" role="alert"></p></form>
-</section>
-
-<section id="result" aria-labelledby="level">
-  <div class="sky">
-    <div class="says" aria-live="polite"><h1 id="level" tabindex="-1"></h1><p id="reason"></p></div>
-    <div id="house"></div>
-  </div>
-  <div class="paper">
-    <button type="button" class="btn quiet" id="carry-on" hidden>Carry on with the questions</button>
-    <div id="first"></div>
-    <details class="fold" id="signs-fold"><summary><span><b id="signs-title"></b><small id="signs-sum"></small></span></summary><ul class="plain" id="signs"></ul></details>
-    <details class="fold" id="unknown-fold"><summary><span><b id="unknown-title"></b><small>This doesn’t count against the builder</small></span></summary><ul class="dots" id="unknown"></ul><p><a class="btn quiet" href="#checks">Answer these in Checks</a></p></details>
-    <details class="fold" id="comments" hidden><summary><span><b>Did this seem right?</b><small>Leave a comment, or read what others said</small></span></summary>
-      <form id="cform" autocomplete="off">
-        <p>Your comment helps improve the warning signs. A person reads each one before it appears here.</p>
-        <fieldset class="ask"><legend>What would you like to say?</legend><div class="chips">
-          <label><input type="radio" name="kind" value="helpful" checked><span>It seemed right</span></label>
-          <label><input type="radio" name="kind" value="too-worried"><span>Too worried</span></label>
-          <label><input type="radio" name="kind" value="too-calm"><span>It missed a real problem</span></label>
-          <label><input type="radio" name="kind" value="idea"><span>I have an idea</span></label></div></fieldset>
-        <label class="lab">Comment<textarea id="body" maxlength="1000" required placeholder="Please don’t name a builder, a company or yourself."></textarea></label>
-        <label class="trap" aria-hidden="true">Leave this empty<input id="website" tabindex="-1"></label>
-        <label class="tick" id="attach-row"><input type="checkbox" id="attach" checked><span>Send my risk level and warning signs too, but no prices or names</span></label>
-        <button class="btn" id="send">Send comment</button>
-        <p class="msg" id="cmsg" role="status"></p>
-      </form>
-      <h3>What others said</h3><ul class="plain" id="clist"></ul>
-    </details>
-    <details class="fold"><summary><span><b>How this is worked out</b><small>Fixed rules, not AI</small></span></summary>
-      <p>One serious sign, or three medium ones, gives high risk. Being paid ahead by 25% of the price is serious and 10% is medium.</p>
-      <p>Those cut-offs are our judgement and have not been tested on real builders, so this is not a prediction that anyone will walk away.</p></details>
-    <p class="fine">General information, not legal advice. Sources were checked in December 2026. <a href="/privacy">Privacy</a></p>
-  </div>
-</section>
-
-<section id="payments" aria-labelledby="h-pay">
-  <div class="head"><h1 id="h-pay" tabindex="-1">Payments</h1><p id="brick-key"></p></div>
-  <div id="stages"></div>
-  <div class="pad"><button type="button" class="btn quiet" id="add">Add a stage</button>
-  <p class="fine">Count a deposit in the first stage it pays for. Judge “finished” by what you can see, not by what you are told.</p></div>
-</section>
-
-<section id="checks" aria-labelledby="h-checks">
-  <div class="head"><h1 id="h-checks" tabindex="-1">Checks</h1><p id="checks-sum"></p></div>
-  <form class="cards" id="form" autocomplete="off">
-    <details class="card" id="g-job" open><summary><b>The job</b><small></small></summary><div class="qs" data-group="job"></div></details>
-    <details class="card" id="g-money"><summary><b>How you pay</b><small></small></summary><div class="qs" data-group="money"></div></details>
-    <details class="card" id="g-builder"><summary><b>The builder</b><small></small></summary><div class="qs" data-group="builder"></div>
-      <div id="company"><h3>Company record</h3>
-        <div id="lookup" hidden><label class="lab">Company name<input id="q"></label><button type="button" class="btn" id="find">Look up company</button><div id="found" role="status"></div></div>
-        <p id="manual">Find the company on the free <a href="https://find-and-update.company-information.service.gov.uk/" target="_blank" rel="noopener">Companies House register</a>, then answer these four.</p>
-        <div class="qs" data-group="company"></div>
-        <label class="lab">Months since it was set up<input id="c-months" type="number" min="0" inputmode="numeric"></label></div></details>
-    <details class="card" id="g-so-far"><summary><b>What has happened so far</b><small></small></summary><div id="behaviour"></div></details>
-    <details class="card" id="g-agreement"><summary><b>Your agreement</b><small></small></summary><div class="qs" data-group="agreement"></div><div id="agreement"><h3>Does it cover these?</h3><div id="reader"></div><div class="qs" id="terms"></div></div></details>
-  </form>
-</section>
-
-<section id="advice" aria-labelledby="h-advice">
-  <div class="head"><h1 id="h-advice" tabindex="-1">What to do now</h1></div>
-  <div class="paper">
-    <div id="now-first"></div>
-    <h2 id="after">After that</h2><div id="now"></div>
-    <h2>Good to know</h2><div id="know"></div>
-    <p class="fine">General information, not legal advice. Sources were checked in December 2026.</p>
-  </div>
-</section>
-</main>
-
-<nav class="tabs" aria-label="Main">
-  <a href="#result"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Result</a>
-  <a href="#payments"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg>Payments</a>
-  <a href="#checks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 2 2 3-4M4 16l2 2 3-4M13 7h7M13 17h7"/></svg>Checks</a>
-  <a href="#advice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Advice</a>
-</nav>
-
-<dialog id="menu" aria-labelledby="menu-title">
-  <div class="row"><h2 id="menu-title">Menu</h2><button type="button" class="icon" id="close-menu" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-  <button type="button" class="btn" id="clear">Start a new survey</button>
-  <button type="button" class="line-btn" id="again">Go through my answers again</button>
-  <h3>See a made-up example</h3>
-  <button type="button" class="line-btn" data-ex="ahead">A kitchen, paid ahead</button>
-  <button type="button" class="line-btn" data-ex="steady">A bathroom, going well</button>
-  <button type="button" class="line-btn" data-ex="start">An extension, not started</button>
-  <div id="copies"><h3>Move your job to another phone</h3>
-  <button type="button" class="line-btn" id="save-copy">Save a copy</button>
-  <button type="button" class="line-btn" id="open-copy">Open a saved copy</button><input type="file" id="copy-file" accept=".txt,.json,text/plain,application/json" aria-label="Saved copy" hidden>
-  <p class="msg" id="copy-msg" role="status"></p><button type="button" class="btn" id="use-copy" hidden>Replace my job with this copy</button></div>
-  <div id="install" hidden><h3>Keep it on your phone</h3><button type="button" class="btn quiet" id="add-home" hidden>Add to home screen</button>
-  <p id="ios" hidden>Tap Share, then Add to Home Screen. Do that before you enter your job, because the home screen version keeps its own copy of your answers.</p></div>
-  <p class="fine">Your answers stay on this device. No builder is rated publicly. <a href="/privacy">Privacy</a></p>
-</dialog>
+<body class="plan-page">
+<header class="bar"><button type="button" class="icon" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><p class="name" id="bar-name">Work plan</p>
+<button type="button" class="icon" id="open-menu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button></header>
+<main id="page"></main>
+<div class="dock" id="dock" hidden></div>
+<dialog id="sheet" aria-labelledby="sheet-title"><div class="row"><h2 id="sheet-title"></h2><button type="button" class="icon" id="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="sheet-body"></div></dialog>
 <div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button type="button" id="undo">Undo</button></div>
-
-<script src="/engine.js"></script>
-<script src="/house.js"></script>
+<script src="/pictures.js"></script>
 <script src="/finished.js"></script>
-<script src="/copy.js"></script>
-<script src="/survey.js"></script>
-<script src="/app.js"></script>
+<script src="/costs.js"></script>
+<script src="/share.js"></script>
+<script src="/plan.js"></script>
 </body>
 </html>
