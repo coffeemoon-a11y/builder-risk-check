@@ -30,6 +30,10 @@ One serious sign, or three medium ones, means high risk. If too much is unchecke
 - **A person checks every comment before it appears.** A public comment that names a builder could be wrong and cause harm.
 - **Comments suggest rule changes but never make them.** People may rely on the result when deciding whether to pay, so a group of comments must not be able to switch a warning off. See `src/learn.mjs`.
 
+## The feedback board, at `/feedback`
+
+People suggest changes, reply and vote. **Nothing shows until the moderator approves it.** At `/admin` the moderator groups similar comments, proposes a solution for people to vote on, and moves it through "being worked on" to "delivered". There are no accounts, so people see news about their own comment when they next open the app. One phone counts as one vote; clearing the browser gives a new one, so votes are a guide.
+
 ## Files
 
 | Path | Job |
@@ -45,8 +49,11 @@ One serious sign, or three medium ones, means high risk. If too much is unchecke
 | `public/survey.js` | The survey: which question comes next, one per screen |
 | `public/house.js` | The house and brick drawings |
 | `public/sw.js`, `manifest.webmanifest` | Offline use and home screen install |
-| `public/admin.html`, `admin.js` | Where comments are checked |
-| `src/worker.mjs` | Comments and company lookup, on Cloudflare Workers |
+| `public/feedback.html`, `feedback.js`, `mine.js` | The feedback board, and news about your own comments |
+| `public/admin.html`, `admin.js` | The moderator's page |
+| `src/feedback.mjs`, `src/http.mjs` | The board's server side. Another app can reuse them |
+| `SAFETY.md` | Online safety duties and the draft risk assessment |
+| `src/worker.mjs` | Company lookup, and the way in to everything else, on Cloudflare Workers |
 | `src/companies-house.mjs` | Turns company records into facts for the rules |
 | `src/learn.mjs` | Turns approved comments into suggestions |
 | `migrations/` | The comments database |

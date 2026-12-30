@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ideas and feedback</title>
+<meta name="description" content="Suggest a change, vote on ideas and see what has been delivered.">
+<link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/plan.css">
+<link rel="stylesheet" href="/feedback.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#c9e0ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16323d" media="(prefers-color-scheme: dark)">
+</head>
+<body class="plan-page board">
+<header class="bar"><a class="icon" id="home" href="/" aria-label="Back to the app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a><p class="name">Ideas and feedback</p></header>
+<main><section>
+  <div class="head"><h1 tabindex="-1">Help shape this app</h1><p>Vote for what matters to you, say what’s missing, and see what gets built.</p></div>
+  <div class="paper">
+    <div id="yours"></div>
+    <div id="ideas"><p>Loading…</p></div>
+    <h2 id="say">Add your comment</h2>
+    <form id="new" autocomplete="off">
+      <fieldset class="ask"><legend>What is it?</legend><div class="chips"><label><input type="radio" name="kind" value="idea" checked><span>An idea</span></label><label><input type="radio" name="kind" value="problem"><span>A problem</span></label></div></fieldset>
+      <label class="lab">Your comment<textarea id="body" maxlength="1000"></textarea></label>
+      <label class="trap" aria-hidden="true">Leave this empty<input id="website" tabindex="-1"></label>
+      <p class="fine">Please don’t name a builder, a company or a person, or give an address. A person checks every comment before it appears.</p>
+      <button class="btn" id="post">Send comment</button><p class="msg" id="msg" role="status"></p>
+    </form>
+    <details class="fold"><summary><span><b>How this board works</b><small>The rules, and how to complain</small></span></summary>
+      <p>A person reads each comment and reply before anyone else sees it. We don’t show anything illegal, abusive or threatening, or anything that names a person or business or gives private details.</p>
+      <p>If yours isn’t shown, you’ll see why under “Your comments”, and you can ask for another look. If you see something that shouldn’t be here, tap Report. We take it down while we check anything that may be illegal.</p>
+      <p>One phone has one vote on each idea. Votes help us choose, but they don’t decide alone.</p><p><a href="/privacy">Privacy</a></p></details>
+  </div>
+</section></main>
+<dialog id="sheet" aria-labelledby="sheet-title"><div class="row"><h2 id="sheet-title"></h2><button type="button" class="icon" id="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="sheet-body"></div></dialog>
+<div class="toast" id="toast" role="status" hidden><span id="toast-text"></span></div>
+<script src="/mine.js"></script>
+<script src="/feedback.js"></script>
+</body>
+</html>

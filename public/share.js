@@ -9,6 +9,8 @@ const Share = (() => {
   const text = (v, max = MAX_TEXT) => typeof v === 'string' ? v.slice(0, max) : '';
   const day = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(Date.parse(v)) ? v : '';
   const id = v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v) ? v : '';
+  // Finds contact details, so people can be warned before they send them.
+  const contact = s => [[/\S+@\S+\.\S+/, 'an email address'], [/(?:\+?\d[\s-]?){10,}/, 'a phone number'], [/\b[a-z]{1,2}\d[a-z\d]? ?\d[a-z]{2}\b/i, 'a postcode']].filter(([r]) => r.test(s)).map(([, t]) => t).join(' and ');
   const time = v => Number.isSafeInteger(v) && v > 0 ? v : 0;
   const newId = (n = 10) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => (b % 36).toString(36)).join('');
 
@@ -46,7 +48,8 @@ const Share = (() => {
       const item = plan?.items.find(i => i.id === k), c = cleanReply(x, item?.c, choices);
       if (id(k) && (!plan || item) && c) { delete c.yes; r[k] = c; }
     }
-    return { plan: v.plan, at: time(v.at), r, costs: money.clean(v.costs, id) };
+    const at = time(v.at) > Date.now() + 864e5 ? 0 : time(v.at); // a date far ahead would make every later answer look old
+    return { plan: v.plan, at, r, costs: money.clean(v.costs, id) };
   }
 
   const to64 = b => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -94,6 +97,6 @@ const Share = (() => {
   // Extra costs that came from choices, for the running total.
   const extras = p => p.items.filter(i => i.r?.p && ['cost', 'agreed'].includes(state(i))).map(i => ({ i, p: i.r.p, yes: state(i) === 'agreed' }));
   const sums = p => money.work(p.costs, p.quote, extras(p));
-  return { extras, sums, mark, state, merge, pack, unpack, find, cleanPlan, cleanAnswers, newId, MAX_ITEMS, MAX_TEXT };
+  return { contact, extras, sums, mark, state, merge, pack, unpack, find, cleanPlan, cleanAnswers, newId, MAX_ITEMS, MAX_TEXT };
 })();
 if (typeof module === 'object') module.exports = Share;

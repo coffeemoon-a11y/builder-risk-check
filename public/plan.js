@@ -243,20 +243,23 @@ function openAsBuilder(p) { const old = PREVIEW ? null : load(MY_ANSWERS + p.id)
 
 // ---- Sending ----
 const linkFor = (kind, data) => location.origin + '/#' + kind + '=' + data;
-function sendSheet(name, text, link, note, after) {
-  const can = !!navigator.share && !PREVIEW, whole = `${text}\n\n${link}`, far = 'https://wa.me/?text=' + encodeURIComponent(whole);
-  const wa = far.length < 7000 || !can ? far : ''; // a photo makes a long message, and the phone's own share screen handles that better
-  sheet(name, `<p class="message">${esc(text)}</p><p>${note}</p>${wa ? `<a class="btn" id="do-wa" href="${esc(wa)}" target="_blank" rel="noopener">Send on WhatsApp</a>` : ''}${can ? `<button type="button" class="btn${wa ? ' quiet' : ''}" id="do-share">${wa ? 'Send another way' : 'Send'}</button>` : ''}<button type="button" class="btn${can || wa ? ' quiet' : ''}" id="do-copy">Copy the message</button><p class="msg" id="sent-msg" role="status"></p><label class="lab" id="by-hand" hidden>Copy this yourself<textarea readonly></textarea></label>`);
+function sendSheet(name, text, link, note, inside, after) {
+  const can = !!navigator.share && !PREVIEW, whole = `${text}\n\n${link}`, far = 'whatsapp://send?text=' + encodeURIComponent(whole);
+  // This opens the app itself. The usual wa.me address is a web page, so it would hand the whole plan to a website on the way.
+  // A photo makes a long message, and the phone's own share screen handles that better.
+  const wa = !PREVIEW && /iPhone|iPad|Android/.test(navigator.userAgent) && (far.length < 7000 || !can) ? far : '', risky = Share.contact(whole.replace(link, '') + ' ' + inside);
+  sheet(name, `${risky ? `<p class="warn"><b>This holds ${risky}.</b> Anyone with the link can read it. Take it out unless they need it.</p>` : ''}<p class="message">${esc(text)}</p><p>${note}</p>${wa ? `<a class="btn" id="do-wa" href="${esc(wa)}">Send on WhatsApp</a>` : ''}${can ? `<button type="button" class="btn${wa ? ' quiet' : ''}" id="do-share">${wa ? 'Send another way' : 'Send'}</button>` : ''}<button type="button" class="btn${can || wa ? ' quiet' : ''}" id="do-copy">Copy the message</button><p class="msg" id="sent-msg" role="status"></p><label class="lab" id="by-hand" hidden>Copy this yourself<textarea readonly></textarea></label>`);
   $('do-wa')?.addEventListener('click', () => after?.());
   $('do-share')?.addEventListener('click', () => navigator.share({ text: whole }).then(() => { after?.(); $('sheet').close(); }, () => {}));
   $('do-copy').addEventListener('click', () => navigator.clipboard.writeText(whole).then(() => { $('sent-msg').textContent = 'Copied. Paste it into WhatsApp, a text or an email.'; after?.(); }, () => { $('by-hand').hidden = false; $('by-hand').querySelector('textarea').value = whole; $('by-hand').querySelector('textarea').select(); }));
 }
+const words = p => [p.name, ...p.items.flatMap(i => [i.room, i.t, i.n, i.r?.n]), ...p.costs.flatMap(x => [x.w, x.n, x.a])].filter(Boolean).join(' \n ');
 async function send() {
   if (sent !== stamp(plan)) { plan.ver++; sent = null; news.clear(); save(); }
   const packed = await Share.pack({ ...plan, costs: plan.costs.map(({ ph, ...x }) => x) }); // the builder already has the photos
   if (PREVIEW) { openAsBuilder(Share.cleanPlan(await Share.unpack(packed), CHOICES)); history.pushState(null, '', '#builder'); show(); toast('This is what your builder would see.'); return; }
   sendSheet('Send to my builder', `Hello, here’s how I’d like the work to look for “${plan.name}”. Please open the link to tell me what’s included, what costs extra and what might turn up.${decided()}`, linkFor('plan', packed),
-    'The plan travels inside the link. We don’t keep a copy. Anyone with the link can read it, so leave out private details.', () => { sent = stamp(plan); save(); });
+    'The plan travels inside the link. We don’t keep a copy. Anyone with the link can read it, so leave out private details.', words(plan), () => { sent = stamp(plan); save(); });
 }
 // The message says each decision in words too, so it is clear even without opening the link.
 function decided() {
@@ -274,7 +277,7 @@ async function reply() {
   if (lost) { builder.tab = 'looks'; builderPage(); toast('Pick or describe what you’d suggest.'); $('page').querySelector(`[data-id="${lost[0]}"]`).scrollIntoView({ block: 'center' }); return; }
   const packed = await Share.pack({ v: 1, plan: builder.plan.id, at: Date.now(), r, costs });
   if (PREVIEW) { const a = Share.cleanAnswers(await Share.unpack(packed), CHOICES, plan); builder = null; take(a); return; }
-  sendSheet('Send my answers', `Hello, here are my answers about “${builder.plan.name}”.${found.map(x => `\nFound: ${x.w}, ${Costs.pounds(Costs.total(x))}.`).join('')} Please open the link on the phone that has your plan${found.length ? ', and say yes or no before it’s covered up' : ''}.`, linkFor('answer', packed), 'Send this back to the homeowner. The answers travel inside the link.');
+  sendSheet('Send my answers', `Hello, here are my answers about “${builder.plan.name}”.${found.map(x => `\nFound: ${x.w}, ${Costs.pounds(Costs.total(x))}.`).join('')} Please open the link on the phone that has your plan${found.length ? ', and say yes or no before it’s covered up' : ''}.`, linkFor('answer', packed), 'Send this back to the homeowner. The answers travel inside the link.', words({ items: Object.values(r).map(x => ({ r: x })), costs }));
 }
 function take(a) {
   const then = new Map([...plan.items, ...plan.costs].map(x => [x.id, JSON.stringify(x)]));
@@ -282,10 +285,15 @@ function take(a) {
   const now = JSON.stringify; for (const x of [...plan.items, ...plan.costs]) if (now(x) !== then.get(x.id)) news.add(x.id);
   save(); go(Object.values(Share.sums(plan).at).includes('decide') ? 'costs' : 'list'); toast(n ? `${n} ${n === 1 ? 'answer' : 'answers'} from your builder.` : 'You already have these answers, or newer ones.');
 }
+const OPEN = 'work-plan-open';
 async function receive(found) {
+  // Take the plan out of the address bar, so it doesn't stay in the browser's history. This tab keeps it until it is closed.
+  try { sessionStorage.setItem(OPEN, JSON.stringify(found)); } catch {}
+  history.replaceState(null, '', found.kind === 'plan' ? '#builder' : '#answers');
   try {
     const v = await Share.unpack(found.data);
     if (found.kind === 'plan') { const p = Share.cleanPlan(v, CHOICES); openAsBuilder(p); builderPage(); return; }
+    try { sessionStorage.removeItem(OPEN); } catch {}
     const a = Share.cleanAnswers(v, CHOICES, plan);
     if (!plan || a.plan !== plan.id) return lostAnswers();
     take(Share.cleanAnswers(v, CHOICES, plan));
@@ -295,11 +303,13 @@ const lostAnswers = () => page(`<section class="hello"><h1 tabindex="-1">Your pl
 const asText = () => [plan.name, '', ...['agreed', 'waiting', 'changed', 'cost', 'other', 'talk', 'open'].flatMap(s => { const l = plan.items.filter(i => Share.state(i) === s); return l.length ? [STATES[s] + ':', ...l.map(i => `- ${i.room}, ${title(i)}: ${wants(i)}${i.c && i.n ? '. ' + i.n : ''}${i.r?.p ? `. Extra ${Costs.pounds(i.r.p)}` : ''}${i.r?.n ? `. Builder: ${i.r.n}` : ''}`), ''] : []; }), ...(plan.costs.some(x => x.k === 'found') || plan.quote !== '' ? costText() : [])].join('\n').trim();
 function costText() { const w = Share.sums(plan); return [`Quote: ${w.quote === '' ? 'not entered' : Costs.pounds(w.quote)}`, ...plan.costs.filter(x => x.k === 'found').map(x => `- ${x.w}: ${amount(x)}. ${COST[w.at[x.id]]}`), `Extras agreed: ${Costs.pounds(w.agreed)}`, ...(w.expect === '' ? [] : [`Agreed total: ${Costs.pounds(w.expect)}`])]; }
 
+const BOARD = window.PLAN_BOARD || '/feedback', board = () => `<a class="line-btn" href="${esc(BOARD)}" data-news="">Ideas and feedback</a>`;
+const wipe = PREVIEW ? '' : '<button type="button" class="line-btn" data-do="wipe">Delete everything on this device</button>';
 function menu() {
-  sheet('Menu', builder && !PREVIEW ? '<p>You’re answering a homeowner’s plan. Your answers stay on this device until you send them.</p><p><a href="/privacy">Privacy</a></p>' : `${plan ? `<button type="button" class="line-btn" data-do="text">Copy the plan as text</button><button type="button" class="line-btn" data-do="paste">Add my builder’s answers</button><fieldset class="ask gap-top"><legend>How far has the work got?</legend>${chips('menu-now', NOW, plan.now)}</fieldset><button type="button" class="line-btn" data-do="new">Start a new plan</button>` : ''}
-    <a class="line-btn" href="${PREVIEW ? esc(window.PLAN_PREVIEW) : '/check'}">Check a payment, private to me</a>${PREVIEW ? '' : '<p class="fine"><a href="/privacy">Privacy</a></p>'}<p class="msg" id="menu-msg" role="status"></p>`);
+  sheet('Menu', builder && !PREVIEW ? '<p>You’re answering a homeowner’s plan. Your answers stay on this device until you send them.</p>' + board() + wipe + '<p><a href="/privacy">Privacy</a></p>' : `${plan ? `<button type="button" class="line-btn" data-do="text">Copy the plan as text</button><button type="button" class="line-btn" data-do="paste">Add my builder’s answers</button><fieldset class="ask gap-top"><legend>How far has the work got?</legend>${chips('menu-now', NOW, plan.now)}</fieldset><button type="button" class="line-btn" data-do="new">Start a new plan</button>` : ''}
+    <a class="line-btn" href="${PREVIEW ? esc(window.PLAN_PREVIEW) : '/check'}">Check a payment, private to me</a>${board()}${wipe}${PREVIEW ? '' : '<p class="fine"><a href="/privacy">Privacy</a></p>'}<p class="msg" id="menu-msg" role="status"></p>`);
 }
-$('open-menu').addEventListener('click', menu);
+$('open-menu').addEventListener('click', () => { menu(); if (!PREVIEW) Mine.badge(); });
 $('sheet').addEventListener('change', e => { if (e.target.name === 'menu-now') { plan.now = e.target.value; save(); show(); } });
 
 // A made-up job, to show the idea at a glance.
@@ -313,6 +323,7 @@ function example() {
 }
 
 const DO = {
+  wipe: () => Mine.wipeSheet(sheet),
   example: () => { plan = example(); sent = null; save(); go('costs'); toast('This job is made up. Start your own from the menu.'); },
   found: () => foundSheet(),
   add: () => go('add'), send, reply, done: () => go('list'),
@@ -336,6 +347,7 @@ function show() {
   const found = Share.find(location.hash); if (found) return void receive(found);
   const at = location.hash.slice(1);
   if (builder && at === 'builder') builderPage();
+  else if (at === 'builder' && !PREVIEW) { let f = null; try { f = JSON.parse(sessionStorage.getItem(OPEN)); } catch {} if (f?.kind === 'plan') receive(f); else page('<section class="hello"><h1 tabindex="-1">Open the link again</h1><p>Go back to the homeowner’s message and tap the link. Any answers you’ve started are still on this phone.</p></section>'); }
   else { builder = null; if (!plan) start(); else if (at === 'add') add(); else if (at === 'costs') costs(); else if (at.startsWith('item-') && item(at.slice(5))) edit(item(at.slice(5))); else list(); }
 }
 function go(to) { if (location.hash !== '#' + to) history.pushState(null, '', '#' + to); show(); scrollTo(0, 0); $('page').querySelector('h1')?.focus({ preventScroll: true }); }
@@ -343,6 +355,7 @@ addEventListener('popstate', () => { show(); scrollTo(0, 0); });
 
 const kept = load(KEY);
 if (kept?.plan) try { plan = Share.cleanPlan(kept.plan, CHOICES); sent = kept.sent || null; } catch {}
+if (!PREVIEW) Mine.badge();
 if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 show();
 }

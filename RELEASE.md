@@ -31,24 +31,28 @@ Two things the guidance does not say: whether sign-up asks for a payment card, a
        npx wrangler d1 create builder-risk-check --jurisdiction eu
 
    Put the `database_id` it prints into `wrangler.jsonc` in place of the zeros. The id is not a secret.
-5. **Test, then release.** Comments stay off until step 6.
+5. **Read `SAFETY.md`** and finish the risk assessment in it.
+6. **Test, then release.** Comments stay off until step 7.
 
        npm test
        npm run deploy
 
-6. **Set the key for checking comments.** Use a password manager to make one of at least 20 characters. Never put it in this folder: the repository is public.
+7. **Set the key for checking comments.** Use a password manager to make one of at least 20 characters. Never put it in this folder: the repository is public.
 
        npx wrangler secret put ADMIN_KEY
 
-7. **Company lookup, optional.** With a free Companies House key: `npx wrangler secret put COMPANIES_HOUSE_KEY`.
+8. **Add a second lock to the moderator's page.** In Cloudflare's Zero Trust, go to Access, then Applications, and add two self-hosted applications: the app's address followed by `/admin`, and by `/api/admin/*`. Allow only the owner's email address. Opening the page then needs a code sent to that email, as well as the key. Check that the free plan covers this; the page we read doesn't say. [Source](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
+9. **Finish `public/privacy.html`.** Add who runs the app and a way to contact them. Check whether the data protection fee applies, using the ICO's self-assessment.
+10. **Company lookup, optional.** With a free Companies House key: `npx wrangler secret put COMPANIES_HOUSE_KEY`.
 
 ## Check after every release
 
 - Open the address on a real iPhone and a real Android phone. Start a plan at `/`, and finish the survey at `/check`.
 - Add it to the home screen, switch on flight mode and open it again.
 - Make a plan, send it on WhatsApp to a second phone, answer it there and send it back. Try one answer with a photo. The answers must arrive, and changes must be marked as new.
-- Send a comment on the payment check. It must not appear to anyone else. Approve it at `/admin`, see it appear, then delete it.
+- Send a comment at `/feedback`. It must not appear to anyone else. Approve it at `/admin`, group it, propose a solution and mark it delivered. The phone that sent it must show each step. Then delete it.
 - In the Cloudflare dashboard, open the app's Observability page. No requests should be listed.
+- Open `/admin` in a private window. It must ask for the email code first. Then open `/api/admin/comments` the same way.
 - If lookup is on, look up one company and compare it with the public register.
 
 ## Later releases
@@ -62,7 +66,7 @@ Run `npm test`, then `npm run deploy`. If a file in `public/` changed, raise the
 | The new version is broken | `npx wrangler rollback`, then choose the last good version. It does not change the database |
 | Comments are being abused | Set `COMMENTS` to `"off"` in `wrangler.jsonc`, then `npx wrangler deploy` |
 | Comments were lost | `npx wrangler d1 time-travel restore builder-risk-check --timestamp="2027-01-01T12:00:00+00:00"` with the right time. It goes back at most 7 days and replaces everything newer, including deletions people asked for |
-| The admin key may be known to others | Run step 6 again with a new key |
+| The admin key may be known to others | Run step 7 again with a new key |
 | Errors with no clear cause | `npx wrangler tail` shows requests live, without storing them. They can include visitors' addresses, so don't save the output |
 | The whole app must go offline | Set `workers_dev` to `false` in `wrangler.jsonc`, then `npx wrangler deploy`. Phones that opened it before keep an offline copy |
 

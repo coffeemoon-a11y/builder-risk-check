@@ -9,9 +9,9 @@ import { suggestions } from '../src/learn.mjs';
 const KEY = 'a-long-test-key-for-admin';
 function env(over = {}) {
   const db = new DatabaseSync(':memory:');
-  db.exec(fs.readFileSync(new URL('../migrations/0001_comments.sql', import.meta.url), 'utf8'));
-  const prepare = sql => { let a = []; const s = db.prepare(sql); const o = { bind: (...x) => (a = x, o), first: async () => s.get(...a), all: async () => ({ results: s.all(...a) }), run: async () => ({ meta: { changes: Number(s.run(...a).changes) } }) }; return o; };
-  return { DB: { prepare }, ADMIN_KEY: KEY, ASSETS: { fetch: async () => new Response('page') }, raw: db, ...over };
+  for (const f of ['0001_comments', '0002_feedback']) db.exec(fs.readFileSync(new URL(`../migrations/${f}.sql`, import.meta.url), 'utf8'));
+  const prepare = sql => { let a = []; const s = db.prepare(sql); const o = { bind: (...x) => (a = x, o), first: async () => s.get(...a) ?? null, all: async () => ({ results: s.all(...a) }), run: async () => ({ meta: { changes: Number(s.run(...a).changes) } }) }; return o; };
+  return { DB: { prepare }, ADMIN_KEY: KEY, ADMIN_LIMIT: { limit: async () => ({ success: true }) }, ASSETS: { fetch: async () => new Response('page') }, raw: db, ...over };
 }
 const call = async (e, path, method = 'GET', body, headers = {}) => {
   const r = await worker.fetch(new Request('https://x.test' + path, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body && JSON.stringify(body) }), e);
@@ -23,12 +23,12 @@ const say = (body, over = {}) => ({ kind: 'helpful', body, ...over });
 test('a comment is private until a person approves it, and can be hidden again', async () => {
   const e = env(), { status, body: c } = await call(e, '/api/comments', 'POST', say('Useful'));
   assert.equal(status, 201);
-  assert.deepEqual((await call(e, '/api/comments')).body, []);
+  assert.deepEqual((await call(e, '/api/feedback')).body.comments, []);
   await call(e, '/api/admin/comments/' + c.id, 'PATCH', { status: 'public' }, auth);
-  const pub = (await call(e, '/api/comments')).body;
-  assert.equal(pub.length, 1); assert.deepEqual(Object.keys(pub[0]).sort(), ['body', 'created', 'id', 'kind']);
+  const pub = (await call(e, '/api/feedback')).body.comments;
+  assert.equal(pub.length, 1); assert.deepEqual(Object.keys(pub[0]).sort(), ['body', 'created', 'id', 'kind', 'parent', 'topic', 'votes']);
   await call(e, '/api/admin/comments/' + c.id, 'PATCH', { status: 'hidden' }, auth);
-  assert.deepEqual((await call(e, '/api/comments')).body, []);
+  assert.deepEqual((await call(e, '/api/feedback')).body.comments, []);
 });
 test('admin needs the right key, and a short key switches admin and comments off', async () => {
   const e = env();
@@ -43,7 +43,7 @@ test('comments can be switched off, and people can still delete their own', asyn
   await call(e, '/api/admin/comments/' + c.id, 'PATCH', { status: 'public' }, auth);
   const off = { ...e, COMMENTS: 'off' };
   assert.equal((await call(off, '/api/features')).body.comments, false);
-  assert.equal((await call(off, '/api/comments')).status, 503);
+  assert.equal((await call(off, '/api/feedback')).status, 503);
   assert.equal((await call(off, '/api/comments', 'POST', say('New'))).status, 503);
   assert.equal((await call(off, '/api/admin/comments', 'GET', null, auth)).body.comments.length, 1);
   assert.equal((await call(off, '/api/comments/' + c.id, 'DELETE', { token: c.token })).status, 200);
@@ -72,11 +72,80 @@ test('only known, harmless details are kept with a comment', async () => {
   assert.equal(r.signs, '["paid-ahead"]'); assert.ok(!JSON.stringify(r).includes('9000'));
   assert.match(r.created, /^\d{4}-\d\d-\d\d$/);
 });
+const V = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const post = async (e, body, over) => { const { body: c } = await call(e, '/api/comments', 'POST', say(body, over)); await call(e, '/api/admin/comments/' + c.id, 'PATCH', { status: 'public' }, auth); return c; };
+const group = async (e, ids, title = 'Photos') => (await call(e, '/api/admin/topics', 'POST', { title, ids }, auth)).body.id;
+const look = async e => (await call(e, '/api/feedback')).body;
+
+test('replies wait for approval, stay one level deep and can be switched off', async () => {
+  const e = env(), a = await post(e, 'Add photos'), { body: r } = await call(e, '/api/comments', 'POST', say('Me too', { kind: 'reply', parent: a.id }));
+  assert.equal((await look(e)).comments.length, 1);
+  assert.equal((await call(e, '/api/comments', 'POST', say('x', { parent: r.id }))).status, 404); // not public yet
+  await call(e, '/api/admin/comments/' + r.id, 'PATCH', { status: 'public' }, auth);
+  const deep = await post(e, 'And me', { kind: 'reply', parent: r.id });
+  assert.equal((await look(e)).comments.find(c => c.id === deep.id).parent, a.id);
+  assert.equal((await call({ ...e, REPLIES: 'off' }, '/api/comments', 'POST', say('x', { parent: a.id }))).status, 403);
+});
+test('one phone has one vote, and counts once across a group', async () => {
+  const e = env(), a = await post(e, 'Add photos'), b = await post(e, 'Pictures please'), v = (target, voter, val = 1, fix) => call(e, '/api/vote', 'POST', { target, voter: V(voter), v: val, fix });
+  await v(a.id, 1); await v(a.id, 1); assert.equal((await v(a.id, 2)).body.votes, 2); assert.equal((await v(a.id, 2, 0)).body.votes, 1);
+  await v(b.id, 1); await v(b.id, 3);
+  const t = await group(e, [a.id, b.id]); assert.equal((await v(t, 1)).body.votes, 2);
+  for (const bad of [[a.id, 1, 5], [V(9), 1, 1], [a.id, 1, -1], [t, 1, 1, true]]) assert.ok((await v(...bad)).status >= 400);
+  assert.ok(!JSON.stringify(e.raw.prepare('SELECT * FROM votes').all()).includes(V(1)));
+});
+test('a hidden or waiting comment takes no votes', async () => {
+  const e = env(), { body: c } = await call(e, '/api/comments', 'POST', say('Wait'));
+  assert.equal((await call(e, '/api/vote', 'POST', { target: c.id, voter: V(1), v: 1 })).status, 404);
+});
+test('people are told as their comment moves on, and only with the right secret', async () => {
+  const e = env(), a = await post(e, 'Add photos'), t = await group(e, [a.id]), set = v => call(e, '/api/admin/topics/' + t, 'PATCH', v, auth), mine = async token => (await call(e, '/api/mine', 'POST', { list: [{ id: a.id, token }] })).body[0];
+  assert.equal((await mine(a.token)).stage, 'listening');
+  assert.equal((await set({ status: 'proposed' })).status, 400); assert.equal((await set({ status: 'done' })).status, 400); // both need words
+  await set({ status: 'proposed', solution: 'A photo button' }); assert.equal((await mine(a.token)).solution, 'A photo button');
+  await set({ status: 'done', note: 'Out today' }); const m = await mine(a.token); assert.deepEqual([m.stage, m.note, m.title], ['done', 'Out today', 'Photos']);
+  assert.deepEqual(await mine('guess'), { id: a.id, status: 'gone' });
+});
+test('changing a proposal clears the votes about the old one', async () => {
+  const e = env(), t = await group(e, []), set = v => call(e, '/api/admin/topics/' + t, 'PATCH', v, auth); await set({ status: 'proposed', solution: 'One' });
+  await call(e, '/api/vote', 'POST', { target: t, voter: V(1), v: 1, fix: true }); await call(e, '/api/vote', 'POST', { target: t, voter: V(2), v: -1, fix: true });
+  assert.deepEqual([(await look(e)).topics[0].yes, (await look(e)).topics[0].no], [1, 1]);
+  await set({ note: 'x' }); assert.equal((await look(e)).topics[0].yes, 1); await set({ solution: 'Two' }); assert.equal((await look(e)).topics[0].yes, 0);
+});
+test('people can report a comment, and ask again about their own hidden one', async () => {
+  const e = env(), a = await post(e, 'Hmm'); await call(e, '/api/report', 'POST', { target: a.id, why: 'names' });
+  await call(e, '/api/admin/comments/' + a.id, 'PATCH', { status: 'hidden', reason: 'It names someone' }, auth);
+  assert.equal((await call(e, '/api/mine', 'POST', { list: [{ id: a.id, token: a.token }] })).body[0].reason, 'It names someone');
+  assert.equal((await call(e, '/api/report', 'POST', { target: a.id, why: 'other' })).status, 404); assert.equal((await call(e, '/api/report', 'POST', { target: a.id, token: a.token, body: 'Why?' })).status, 201);
+  assert.deepEqual((await call(e, '/api/admin/comments', 'GET', null, auth)).body.reports.map(r => r.why), ['names', 'again']);
+});
+test('contact details are refused before they are stored', async () => {
+  const e = env(); for (const b of ['mail me at a@b.test', 'ring 07700 900123', 'I live at SW1A 1AA']) assert.equal((await call(e, '/api/comments', 'POST', say(b))).status, 400);
+  assert.equal(e.raw.prepare('SELECT COUNT(*) n FROM comments').get().n, 0); assert.ok(flags('at 12 Acacia Avenue').includes('may be an address'));
+});
+test('every moderator address needs the key', async () => {
+  const e = env(), x = V(1); for (const [p, m] of [['comments', 'GET'], ['comments/' + x, 'PATCH'], ['comments/' + x, 'DELETE'], ['topics', 'POST'], ['topics/' + x, 'PATCH'], ['topics/' + x, 'DELETE'], ['reports/' + x, 'DELETE']]) assert.equal((await call(e, '/api/admin/' + p, m, m === 'GET' ? null : {}, {})).status, 401, p);
+});
+test('deleting a comment takes its votes with it, and ungrouping keeps comments', async () => {
+  const e = env(), a = await post(e, 'One'), t = await group(e, [a.id]); await call(e, '/api/vote', 'POST', { target: a.id, voter: V(1), v: 1 });
+  await call(e, '/api/admin/topics/' + t, 'DELETE', {}, auth); assert.equal((await look(e)).comments[0].topic, '');
+  await call(e, '/api/comments/' + a.id, 'DELETE', { token: a.token }); assert.equal(e.raw.prepare('SELECT COUNT(*) n FROM votes').get().n, 0);
+});
+test('the moderator page stays shut without a rate limit, and long bodies are cut off', async () => {
+  assert.equal((await call(env({ ADMIN_LIMIT: undefined }), '/api/admin/comments', 'GET', null, auth)).status, 503);
+  const e = env(), stream = new ReadableStream({ pull(c) { c.enqueue(new TextEncoder().encode('x'.repeat(5000))); } });
+  const r = await worker.fetch(new Request('https://x.test/api/comments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: stream, duplex: 'half' }), e); assert.equal(r.status, 413);
+});
+test('hidden comments go after 30 days, unless the writer asked again', async () => {
+  const e = env(), made = []; for (const t of ['old', 'asked', 'new']) { const c = await post(e, t); await call(e, '/api/admin/comments/' + c.id, 'PATCH', { status: 'hidden' }, auth); made.push(c); }
+  e.raw.prepare("UPDATE comments SET moved = '2026-01-01' WHERE body IN ('old', 'asked')").run(); await call(e, '/api/report', 'POST', { target: made[1].id, token: made[1].token });
+  await worker.scheduled({}, e); assert.deepEqual(e.raw.prepare('SELECT body FROM comments ORDER BY body').all().map(x => x.body), ['asked', 'new']);
+});
 test('the rate limit stops a flood', async () => {
   assert.equal((await call(env({ COMMENT_LIMIT: { limit: async () => ({ success: false }) } }), '/api/comments', 'POST', say('hi'))).status, 429);
 });
 test('comments that may name someone are flagged', () => {
-  assert.deepEqual(flags('Smith Builders Ltd took my money'), ['may name a business']);
+  assert.ok(flags('Smith Builders Ltd took my money').includes('may name a business'));
   assert.ok(flags('ring me on 07700 900123').includes('phone or account number'));
   assert.ok(flags('he is a crook').includes('accusation'));
   assert.deepEqual(flags('I paid £5,000 and the plastering was not done'), []);

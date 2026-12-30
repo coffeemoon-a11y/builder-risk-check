@@ -40,6 +40,14 @@ test('opening an old answer again does not undo a later agreement', () => {
   assert.equal(send(100, 'other', 'floor'), 1); i.o = 'floor'; i.r = { s: 'ok', n: '', d: '', m: Share.mark(i) };
   assert.equal(send(100, 'other', 'back'), 0); assert.equal(Share.state(i), 'agreed'); assert.equal(send(200, 'talk'), 1);
 });
+test('an answer dated far ahead cannot block later ones', () => {
+  const p = plan(), i = p.items[0], send = (at, s) => Share.merge(p, Share.cleanAnswers({ v: 1, plan: 'p1', at, r: { a: { s, m: Share.mark(i) } } }, CHOICES, p));
+  send(Date.now() + 1e12, 'talk'); assert.equal(send(Date.now(), 'ok'), 1); assert.equal(Share.state(i), 'agreed');
+});
+test('contact details are spotted before sending', () => {
+  assert.equal(Share.contact('12 tiles, 30cm x 60cm, £1,200 on 14 January'), '');
+  assert.equal(Share.contact('call 07700 900123, SW1A 1AA'), 'a phone number and a postcode');
+});
 test('only the homeowner can accept an extra cost', () => {
   const p = plan(), i = p.items[0];
   Share.merge(p, Share.cleanAnswers({ v: 1, plan: 'p1', r: { a: { s: 'cost', n: '£90', yes: true, m: Share.mark(i) } }, costs: [found({ s: 'yes', m: Costs.mark(found()) }), might({ s: 'yes', cap: 99, m: Costs.mark(might()) })] }, CHOICES, p));

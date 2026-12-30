@@ -12,7 +12,7 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## Waiting
 
-- **From the review, for the owner to decide:** whether a large sum paid ahead should raise the risk, how much help to give once a builder has gone, private or public comments, and what to measure.
+- **From the review, for the owner to decide:** whether a large sum paid ahead should raise the risk, how much help to give once a builder has gone, and what to measure.
 - **Release:** needs a free Cloudflare account and the owner's yes. The steps are in `RELEASE.md`.
 - **Live company lookup:** needs a free Companies House key.
 - **Reading a contract with AI:** left out because each use costs money. It needs a spending cap and an accuracy test first.
@@ -20,6 +20,7 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## Done
 
+- 30 December 2026: a feedback board. Comments, replies and votes, groups with a proposed solution, progress shown to the people who asked, reports, and a moderator's page for a phone. Then nine fixes from a security and privacy review: the plan no longer passes through a website on its way to WhatsApp or stays in browser history, a warning before contact details are sent, "Delete everything on this device", hidden comments deleted after 30 days.
 - 30 December 2026: new main purpose. A work plan that homeowner and builder share: choices with drawings, extra costs, photos, a WhatsApp button and a final bill check. The payment check moved to `/check`.
 - 30 December 2026: hosting set-up checked against Cloudflare's guidance. Request logs are off, because they can hold visitors' addresses, comments have an off switch, and the release steps are written.
 - 30 December 2026: save a job as a file and open it on another phone. Only known answers are kept when a file is opened.

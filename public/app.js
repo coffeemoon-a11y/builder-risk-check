@@ -310,13 +310,6 @@ function enableLookup() {
     } catch (x) { $('found').textContent = x.message; }
   });
 }
-const KINDS = { helpful: 'Seemed right', 'too-worried': 'Seemed too worried', 'too-calm': 'Missed a real problem', idea: 'Idea' }, MINE = 'builder-risk-comments-1';
-const myComments = () => { try { return JSON.parse(localStorage.getItem(MINE)) || {}; } catch { return {}; } }, keep = o => { try { localStorage.setItem(MINE, JSON.stringify(o)); } catch {} };
-async function drawComments() {
-  const list = await call('/api/comments'), own = myComments(), seen = new Set(list.map(c => c.id)), shown = list.map(c => ({ ...c, live: true }));
-  for (const [id, c] of Object.entries(own)) if (!seen.has(id)) shown.unshift({ id, ...c });
-  $('clist').innerHTML = shown.map(c => `<li><b>${esc(KINDS[c.kind] || 'Comment')}</b>${c.live ? '' : ' (yours, not public yet)'}<p class="said">${esc(c.body)}</p>${own[c.id] ? `<button type="button" class="link" data-gone="${esc(c.id)}">Delete my comment</button>` : ''}</li>`).join('') || '<li>No comments yet.</li>';
-}
 $('cform').addEventListener('submit', async e => {
   e.preventDefault();
   const kind = $('cform').elements.kind.value, body = $('body').value.trim();
@@ -325,17 +318,11 @@ $('cform').addEventListener('submit', async e => {
   try {
     const about = !example && $('attach').checked ? { level: result.level, signs: result.signs.map(s => s.id) } : null;
     const c = await call('/api/comments', 'POST', { kind, body, about, website: $('website').value });
-    keep({ ...myComments(), [c.id]: { kind, body, token: c.token } }); $('body').value = ''; $('cmsg').textContent = 'Thank you. It will appear once it has been checked.';
-    await drawComments().catch(() => {});
+    Mine.add(c.id, { kind, body, token: c.token }); $('body').value = ''; $('cmsg').textContent = 'Thank you. It will appear on the ideas page once it has been checked.';
   } catch (x) { $('cmsg').textContent = x.message; } finally { $('send').disabled = false; }
 });
-$('clist').addEventListener('click', async e => {
-  const id = e.target.dataset?.gone; if (!id) return;
-  e.target.disabled = true; const own = myComments();
-  try { await call('/api/comments/' + id, 'DELETE', { token: own[id].token }); delete own[id]; keep(own); $('cmsg').textContent = 'Your comment was deleted.'; await drawComments(); }
-  catch (x) { $('cmsg').textContent = x.message; e.target.disabled = false; }
-});
-call('/api/features').then(f => { if (f.lookup) enableLookup(); if (f.comments) return drawComments().then(() => { $('comments').hidden = false; }); }).catch(() => {});
+$('wipe').addEventListener('click', () => Mine.wipeSheet((name, html) => { const m = $('menu'); m.querySelectorAll(':scope > :not(.row)').forEach(x => x.hidden = true); $('menu-title').textContent = name; const box = document.createElement('div'); box.innerHTML = html; m.append(box); m.addEventListener('close', () => location.reload(), { once: true }); }));
+call('/api/features').then(f => { if (f.lookup) enableLookup(); $('comments').hidden = $('to-board').hidden = !f.comments; if (f.comments) Mine.badge(); }).catch(() => {});
 
 // ---- Installing. Android offers a prompt. On iPhone the person adds it from the Share menu. ----
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

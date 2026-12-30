@@ -7,6 +7,7 @@
 <meta name="description" content="A private check for UK homeowners: see whether you have paid your builder for work that is not finished, and what to do next.">
 <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/feedback.css">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -46,7 +47,7 @@
     <div id="first"></div>
     <details class="fold" id="signs-fold"><summary><span><b id="signs-title"></b><small id="signs-sum"></small></span></summary><ul class="plain" id="signs"></ul></details>
     <details class="fold" id="unknown-fold"><summary><span><b id="unknown-title"></b><small>This doesn’t count against the builder</small></span></summary><ul class="dots" id="unknown"></ul><p><a class="btn quiet" href="#checks">Answer these in Checks</a></p></details>
-    <details class="fold" id="comments" hidden><summary><span><b>Did this seem right?</b><small>Leave a comment, or read what others said</small></span></summary>
+    <details class="fold" id="comments" hidden><summary><span><b>Did this seem right?</b><small>Leave a comment, or vote on ideas</small></span></summary>
       <form id="cform" autocomplete="off">
         <p>Your comment helps improve the warning signs. A person reads each one before it appears here.</p>
         <fieldset class="ask"><legend>What would you like to say?</legend><div class="chips">
@@ -60,7 +61,7 @@
         <button class="btn" id="send">Send comment</button>
         <p class="msg" id="cmsg" role="status"></p>
       </form>
-      <h3>What others said</h3><ul class="plain" id="clist"></ul>
+      <p><a class="btn quiet" href="/feedback" data-news="">See ideas and vote</a></p>
     </details>
     <details class="fold"><summary><span><b>How this is worked out</b><small>Fixed rules, not AI</small></span></summary>
       <p>One serious sign, or three medium ones, gives high risk. Being paid ahead by 25% of the price is serious and 10% is medium.</p>
@@ -114,6 +115,7 @@
   <div class="row"><h2 id="menu-title">Menu</h2><button type="button" class="icon" id="close-menu" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
   <button type="button" class="btn" id="clear">Start a new survey</button>
   <button type="button" class="line-btn" id="again">Go through my answers again</button>
+  <a class="line-btn" id="to-board" href="/feedback" data-news="">Ideas and feedback</a>
   <a class="line-btn" id="to-plan" href="/">Work plan with my builder</a>
   <h3>See a made-up example</h3>
   <button type="button" class="line-btn" data-ex="ahead">A kitchen, paid ahead</button>
@@ -125,6 +127,7 @@
   <p class="msg" id="copy-msg" role="status"></p><button type="button" class="btn" id="use-copy" hidden>Replace my job with this copy</button></div>
   <div id="install" hidden><h3>Keep it on your phone</h3><button type="button" class="btn quiet" id="add-home" hidden>Add to home screen</button>
   <p id="ios" hidden>Tap Share, then Add to Home Screen. Do that before you enter your job, because the home screen version keeps its own copy of your answers.</p></div>
+  <button type="button" class="line-btn" id="wipe">Delete everything on this device</button>
   <p class="fine">Your answers stay on this device. No builder is rated publicly. <a href="/privacy">Privacy</a></p>
 </dialog>
 <div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button type="button" id="undo">Undo</button></div>
@@ -134,6 +137,7 @@
 <script src="/finished.js"></script>
 <script src="/copy.js"></script>
 <script src="/survey.js"></script>
+<script src="/mine.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

@@ -1,7 +1,15 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Check comments</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icons/icon-192.png"></head><body>
-<header class="band top"><div class="in"><h1>Check comments</h1><p>Nothing appears on the page until you approve it. Hide anything that names a builder, a company or a person.</p>
-<form id="login" class="row"><input id="key" type="password" aria-label="Admin key" placeholder="Admin key" autocomplete="current-password" style="max-width:320px"><button class="go">Open</button></form><p class="msg" id="msg" role="status"></p></div></header>
-<main class="band"><div class="in"><h2>Suggested rule changes</h2><p class="small">These come from approved comments. No rule changes by itself.</p><ul class="list" id="sugg"></ul><h2 style="margin-top:32px">Comments</h2><ul class="list" id="list"></ul></div></main>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Moderator</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/plan.css"><link rel="stylesheet" href="/feedback.css"><link rel="icon" href="/icons/icon-192.png"></head>
+<body class="plan-page board">
+<header class="bar"><p class="name">Moderator</p><button type="button" class="link" id="lock" hidden>Lock</button></header>
+<main><section>
+  <div class="head"><h1 tabindex="-1" id="top">Unlock the board</h1><p id="sub">Nothing appears until you approve it.</p></div>
+  <div class="paper">
+    <form id="login"><label class="lab" hidden>Name<input id="user" autocomplete="username" value="moderator"></label><label class="lab">Moderator key<input id="key" type="password" autocomplete="current-password"></label><button class="btn">Open</button></form>
+    <p class="msg" id="msg" role="status"></p><div id="work"></div>
+  </div>
+</section></main>
+<div class="dock" id="dock" hidden><button type="button" class="btn" id="group">Group these</button></div>
+<dialog id="sheet" aria-labelledby="sheet-title"><div class="row"><h2 id="sheet-title"></h2><button type="button" class="icon" id="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="sheet-body"></div></dialog>
 <script src="/admin.js"></script></body></html>
