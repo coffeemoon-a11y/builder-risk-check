@@ -50,6 +50,7 @@ Two things the guidance does not say: whether sign-up asks for a payment card, a
 - Open the address on a real iPhone and a real Android phone. Start a plan at `/`, and finish the survey at `/check`.
 - Add it to the home screen, switch on flight mode and open it again.
 - Make a plan, send it on WhatsApp to a second phone, answer it there and send it back. Try one plan with four pictures of the homeowner's own, which makes the longest link, and one answer with a photo. The answers must arrive, and changes must be marked as new.
+- At `/check`, add a payment reminder on an iPhone and on an Android phone, from the browser and from the home screen. It must open in the calendar at the right time.
 - Send a comment at `/feedback`. It must not appear to anyone else. Approve it at `/admin`, group it, propose a solution and mark it delivered. The phone that sent it must show each step. Then delete it.
 - In the Cloudflare dashboard, open the app's Observability page. No requests should be listed.
 - Open `/admin` in a private window. It must ask for the email code first. Then open `/api/admin/comments` the same way.

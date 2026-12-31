@@ -6,7 +6,6 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 1. **Try the work plan on a real job** and fix what is confusing.
 2. **Try it with a real screen reader**, VoiceOver on iPhone and TalkBack on Android. The checks so far were automatic, plus a keyboard run.
-3. **Reminder before a payment**, as a calendar file, so no account or server is needed.
 
 ## Waiting
 
@@ -18,6 +17,7 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## Done
 
+- 31 December 2026: a reminder before a payment. It makes a calendar file on the phone, for 9am the day before, listing what hasn't been ticked yet. Not tried on real phones.
 - 31 December 2026: accessibility check against WCAG 2.2 AA with axe and a keyboard, on every main screen, light and dark. Fixed: text now grows with the phone's or browser's text size, the keyboard keeps its place after a tap, each screen has its own title, messages are read out, and Undo stays for 20 seconds.
 - 31 December 2026: drawings for flat and sloping roofs, windows, garden doors, paving, steps and fences, 13 more choices. A finished list for windows. A job that is only a roof opens on extra costs first.
 - 30 December 2026: the homeowner's own pictures. A photo or screenshot beside a choice, or in place of the drawings. Up to four in a plan, sent as small copies inside the link.

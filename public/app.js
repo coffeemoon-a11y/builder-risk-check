@@ -76,6 +76,7 @@ function drawStages(open = -1) {
 <label class="lab">Paid so far £<input data-i="${i}" data-k="paid" type="number" min="0" inputmode="decimal" value="${esc(s.paid)}"></label>
 <label class="lab wide">How much is built?<output>${esc(s.done)}%</output><input data-i="${i}" data-k="done" type="range" min="0" max="100" step="5" value="${esc(s.done)}"></label>
 <details class="finish wide" data-finish="${i}"><summary><b>What does finished look like?</b></summary><div></div></details>
+${Number(s.price) > 0 && Number(s.paid) >= Number(s.price) ? '' : `<details class="finish wide remind" data-remind="${i}"><summary><b>Remind me before I pay</b></summary><p>A reminder goes in your calendar at 9am the day before, with what you haven’t ticked yet.</p><label class="lab">When is the payment due?<input type="date"></label><button type="button" class="btn quiet" data-cal>Add to my calendar</button><p class="msg" role="status"></p><p class="fine">It leaves out the price, in case you share your calendar. If the date changes, delete the old one and add it again.</p></details>`}
 <button type="button" class="link wide" data-del="${i}">Remove this stage</button></div></details>`).join('');
 }
 
@@ -213,6 +214,10 @@ const saved = () => example ? mine : { d, quotes };
 const hasJob = () => !!saved()?.d.stages.some(s => Number(s.price) || s.name) || !!saved()?.d.at;
 let opened = null;
 const copyNote = (text, job = null) => { $('copy-msg').textContent = text; opened = job; $('use-copy').hidden = !job; };
+function download(file) {
+  const a = document.createElement('a'), url = URL.createObjectURL(file);
+  a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 $('save-copy').addEventListener('click', async () => {
   const { d: job, quotes: words } = saved(), name = `builder-check-${new Date().toISOString().slice(0, 10)}.txt`;
   const file = new File([JobCopy.write(job, words)], name, { type: 'text/plain' });
@@ -221,9 +226,7 @@ $('save-copy').addEventListener('click', async () => {
     try { await navigator.share({ files: [file] }); return copyNote('Open that file from this menu on the other phone.'); }
     catch (x) { if (x.name === 'AbortError') return; }
   }
-  const a = document.createElement('a'), url = URL.createObjectURL(file);
-  a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-  copyNote(`Saved as ${name}. It holds your answers, so only share it with people you trust.`);
+  download(file); copyNote(`Saved as ${name}. It holds your answers, so only share it with people you trust.`);
 });
 function useCopy({ job, quotes: words }) { load(job, false); quotes = words; redraw(); toast('Opened your saved copy.', true); go('result'); }
 $('open-copy').addEventListener('click', () => { copyNote(''); $('copy-file').click(); });
@@ -254,6 +257,7 @@ $('form').addEventListener('input', e => {
   draw();
 });
 $('stages').addEventListener('input', e => {
+  if (e.target.closest('[data-remind]')) return;
   const { i, k, seen } = e.target.dataset;
   if (seen) { const s = d.stages[e.target.closest('[data-finish]').dataset.finish]; s.seen = { ...s.seen, [seen]: e.target.checked }; save(); return; }
   const s = d.stages[i]; s[k] = e.target.value;
@@ -268,6 +272,14 @@ $('add').addEventListener('click', () => {
 });
 $('stages').addEventListener('toggle', e => { if (e.target.dataset?.finish && e.target.open) drawFinish(e.target.dataset.finish); }, true);
 $('stages').addEventListener('click', async e => {
+  const cal = e.target.closest('[data-cal]');
+  if (cal) {
+    const box = cal.closest('[data-remind]'), s = d.stages[box.dataset.remind], input = box.querySelector('input'), at = Remind.when(input.value), msg = box.querySelector('.msg');
+    if (!at) { msg.textContent = input.value ? 'That’s too soon for a reminder. Look at the work before you pay.' : 'Choose the date first.'; return input.focus(); }
+    const list = Finished.checklist(s.kind || Finished.kindOf(s.name) || 'other', d.nation), points = list.look.filter((_, n) => !s.seen?.[n]);
+    download(new File([Remind.file({ name: s.name.trim(), at, points, link: location.origin + '/check' })], 'payment-reminder.ics', { type: 'text/calendar' }));
+    msg.textContent = `Now open the file, payment-reminder.ics, to add it. It will remind you on ${at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} at 9am.`; return;
+  }
   const left = e.target.closest('[data-left]');
   if (left) {
     const s = d.stages[left.closest('[data-finish]').dataset.finish], list = Finished.checklist(s.kind || Finished.kindOf(s.name), d.nation), points = list.look.filter((_, n) => !s.seen?.[n]);

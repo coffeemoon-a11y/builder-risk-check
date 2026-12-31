@@ -46,6 +46,7 @@ People suggest changes, reply and vote. **Nothing shows until the moderator appr
 | `public/app.js`, `check.html`, `style.css` | The payment check: Result, Payments, Checks and Advice |
 | `public/finished.js` | What finished looks like for common stages, with sources |
 | `public/copy.js` | Saving a job as a file and opening it safely |
+| `public/remind.js` | A calendar reminder to look at the work before paying |
 | `public/survey.js` | The survey: which question comes next, one per screen |
 | `public/house.js` | The house and brick drawings |
 | `public/sw.js`, `manifest.webmanifest` | Offline use and home screen install |
