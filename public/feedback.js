@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const STAGE = { listening: 'Gathering views', proposed: 'Solution proposed', doing: 'Being worked on', done: 'Delivered', no: 'Not planned' };
 let data = { topics: [], comments: [], replies: true }, open = new Set();
-const say = t => { $('toast-text').textContent = t; $('toast').hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { $('toast').hidden = true; }, 6000); };
+const say = t => { $('toast-text').textContent = t; $('live').textContent = ''; setTimeout(() => { $('live').textContent = t; }, 100); $('toast').hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { $('toast').hidden = true; }, 6000); };
 function sheet(name, html) { $('sheet-title').textContent = name; $('sheet-body').innerHTML = html; if (!$('sheet').open) $('sheet').showModal(); }
 $('close-sheet').addEventListener('click', () => $('sheet').close()); $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').close(); });
 
@@ -45,12 +45,12 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, rule = '<p class="fine">It will appear once it has been checked. Please don’t name a builder, a company or a person.</p>';
   try {
     if (d.vote) { b.disabled = true; const r = await Mine.vote(d.vote, Mine.voted()[d.vote] ? 0 : 1), x = data.topics.find(t => t.id === d.vote) || data.comments.find(c => c.id === d.vote); Object.assign(x, r); draw(); document.querySelector(`[data-vote="${d.vote}"]`)?.focus(); }
-    if (d.fix) { b.disabled = true; const id = b.closest('[data-topic]').dataset.topic, v = Number(d.fix), r = await Mine.vote(id, Mine.voted()[id + ':fix'] === v ? 0 : v, true); Object.assign(data.topics.find(t => t.id === id), r); draw(); }
+    if (d.fix) { b.disabled = true; const id = b.closest('[data-topic]').dataset.topic, v = Number(d.fix), r = await Mine.vote(id, Mine.voted()[id + ':fix'] === v ? 0 : v, true); Object.assign(data.topics.find(t => t.id === id), r); draw(); document.querySelector(`[data-topic="${id}"] [data-fix="${v}"]`)?.focus(); }
     if (d.reply) ask('Reply', rule, 'Send reply', async body => { await send({ kind: 'reply', parent: d.reply, body }); say('Thank you. Your reply will appear once it has been checked.'); });
     if (d.about) ask('Comment on this', rule, 'Send comment', async body => { await send({ kind: 'idea', topic: d.about, body }); say('Thank you. It will appear once it has been checked.'); });
     if (d.report) ask('Report this comment', '<fieldset class="ask"><legend>What’s wrong?</legend><div class="chips"><label><input type="radio" name="why" value="illegal"><span>It may be illegal</span></label><label><input type="radio" name="why" value="names"><span>It names someone</span></label><label><input type="radio" name="why" value="abuse"><span>It’s abusive</span></label><label><input type="radio" name="why" value="other" checked><span>Something else</span></label></div></fieldset>', 'Send report', async body => { await Mine.call('/api/report', 'POST', { target: d.report, why: document.querySelector('[name=why]:checked').value, body }); say('Thank you. A person will look at it.'); }, false);
     if (d.again) ask('Ask for another look', '<p>Tell us why it should be shown.</p>', 'Send', async body => { await Mine.call('/api/report', 'POST', { target: d.again, token: Mine.all()[d.again].token, body }); say('Thank you. A person will look at it again.'); }, false);
-    if (d.drop) { b.disabled = true; await Mine.call('/api/comments/' + d.drop, 'DELETE', { token: Mine.all()[d.drop].token }).catch(x => { if (!/not found/.test(x.message)) throw x; }); Mine.drop(d.drop); say('Your comment was deleted.'); await refresh(); }
+    if (d.drop) { b.disabled = true; await Mine.call('/api/comments/' + d.drop, 'DELETE', { token: Mine.all()[d.drop].token }).catch(x => { if (!/not found/.test(x.message)) throw x; }); Mine.drop(d.drop); say('Your comment was deleted.'); await refresh(); if (document.activeElement === document.body) document.querySelector('h1').focus({ preventScroll: true }); }
   } catch (x) { b.disabled = false; say(x.message); }
 });
 document.addEventListener('toggle', e => { const id = e.target.closest?.('[data-topic]')?.dataset.topic; if (id) e.target.open ? open.add(id) : open.delete(id); }, true);

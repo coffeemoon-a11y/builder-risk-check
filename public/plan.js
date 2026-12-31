@@ -25,15 +25,26 @@ const item = id => plan?.items.find(i => i.id === id);
 const chips = (name, options, value) => `<div class="chips">${Object.entries(options).map(([k, t]) => `<label><input type="radio" name="${name}" value="${esc(k)}"${k === value ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
 const links = list => list.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(', ');
 
-function toast(text, back) { $('toast-text').textContent = text; $('undo').hidden = !back; undo = back || null; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true; }, 7000); }
-$('undo').addEventListener('click', () => { $('toast').hidden = true; undo?.(); });
+function toast(text, back) { $('toast-text').textContent = text; $('undo').hidden = !back; undo = back || null; $('toast').hidden = false; clearTimeout(toast.t);
+  // Screen readers hear it from a line that is always on the page. It waits while someone is on the Undo button.
+  $('live').textContent = ''; setTimeout(() => { $('live').textContent = text + (back ? ' There’s an Undo button at the end of the page.' : ''); }, 100);
+  const away = () => { if ($('toast').contains(document.activeElement)) toast.t = setTimeout(away, 3000); else $('toast').hidden = true; }; toast.t = setTimeout(away, back ? 20000 : 7000); }
+$('undo').addEventListener('click', () => { $('toast').hidden = true; undo?.(); keepPlace('', true); });
 function sheet(name, html) { $('sheet-title').textContent = name; $('sheet-body').innerHTML = html; if (!$('sheet').open) $('sheet').showModal(); }
 $('close-sheet').addEventListener('click', () => $('sheet').close());
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').close(); });
 
 // ---- Drawing the pages ----
+// Drawing a page again removes whatever had the focus. Put it back on the same card, or on the page's heading.
+const placeOf = e => e && $('page').contains(e) ? (['data-cost', 'data-id', 'data-might', 'data-found'].map(a => { const c = e.closest(`[${a}]`); return c && `[${a}="${c.getAttribute(a)}"]`; }).find(Boolean) || 'h1') : '';
+function keepPlace(where, must) {
+  if (!where && !must || document.activeElement !== document.body && document.activeElement?.getClientRects().length) return;
+  const box = where && $('page').querySelector(where), to = box && (box.matches('button,h1') ? box : box.querySelector('h3')) || $('page').querySelector('h1'); if (!to) return;
+  if (!to.matches('button')) to.tabIndex = -1; to.focus({ preventScroll: true });
+}
 function page(html, { back = '', bar = plan?.name || 'Work plan', dock = '' } = {}) {
-  $('page').innerHTML = html; $('back').hidden = !back; $('back').dataset.to = back; $('bar-name').textContent = bar;
+  const place = placeOf(document.activeElement); $('page').innerHTML = html; keepPlace(place);
+  document.title = [$('page').querySelector('h1')?.textContent, bar].filter((t, n, l) => t && l.indexOf(t) === n).join(', '); $('back').hidden = !back; $('back').dataset.to = back; $('bar-name').textContent = bar;
   $('dock').innerHTML = dock; $('dock').hidden = !dock;
 }
 const good = kind => {

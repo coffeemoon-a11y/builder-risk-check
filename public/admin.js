@@ -11,7 +11,7 @@ async function call(path, method = 'GET', body) {
 function sheet(name, html) { $('sheet-title').textContent = name; $('sheet-body').innerHTML = html; if (!$('sheet').open) $('sheet').showModal(); }
 $('close-sheet').addEventListener('click', () => $('sheet').close());
 const load = async () => { data = await call('comments'); draw(); };
-const act = async (f, done) => { try { await f(); await load(); if ($('sheet').open) $('sheet').close(); $('msg').textContent = done; } catch (x) { ($('sheet').open && $('sheet-msg') || $('msg')).textContent = x.message; } };
+const act = async (f, done) => { try { await f(); await load(); if ($('sheet').open) $('sheet').close(); $('msg').textContent = done; if (!document.activeElement?.getClientRects().length || document.activeElement === document.body) $('top').focus({ preventScroll: true }); } catch (x) { ($('sheet').open && $('sheet-msg') || $('msg')).textContent = x.message; } };
 
 const name = id => data.topics.find(t => t.id === id)?.title;
 function card(c) {
@@ -46,7 +46,7 @@ function topicSheet(t) {
 $('work').addEventListener('change', e => { if (!('pick' in e.target.dataset)) return; const id = e.target.closest('[data-id]').dataset.id; e.target.checked ? picked.add(id) : picked.delete(id); $('dock').hidden = !picked.size; $('group').textContent = `Group ${picked.size} ${picked.size === 1 ? 'comment' : 'comments'}`; });
 $('group').addEventListener('click', () => groupSheet([...picked]));
 $('work').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) { tab = b.dataset.tab; $('msg').textContent = ''; return draw(); }
+  const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) { tab = b.dataset.tab; $('msg').textContent = ''; draw(); return $('work').querySelector('[data-tab][aria-pressed=true]')?.focus(); }
   const id = b.closest('[data-id]')?.dataset.id, c = data.comments.find(x => x.id === id), t = data.topics.find(x => x.id === id);
   ({ approve: () => act(() => call('comments/' + id, 'PATCH', { status: 'public' }), 'Approved.'), out: () => act(() => call('comments/' + id, 'PATCH', { topic: '' }), 'Taken out.'), dealt: () => act(() => call('reports/' + b.dataset.report, 'DELETE'), 'Marked as dealt with.'),
     hide: () => { sheet('Don’t show this', `${field('why', 'Tell the writer why', c.reason, 300, 'Only they see this.')}<div class="chips gap-top">${['It names a person or business. Please send it again without the name.', 'It isn’t about this app.', 'It breaks the rules of the board.'].map(x => `<button type="button" class="btn quiet" data-why="${esc(x)}">${esc(x)}</button>`).join('')}</div>${end}<button type="button" class="btn" id="hide-go">Don’t show it</button>`); $('sheet-body').querySelector('.chips').addEventListener('click', x => { if (x.target.dataset.why) $('why').value = x.target.dataset.why; }); $('hide-go').addEventListener('click', () => act(() => call('comments/' + id, 'PATCH', { status: 'hidden', reason: $('why').value }), 'Hidden.')); },
@@ -56,5 +56,5 @@ $('work').addEventListener('click', e => {
 function lock() { key = ''; data = null; picked.clear(); $('work').innerHTML = ''; $('login').hidden = false; $('lock').hidden = true; $('dock').hidden = true; if ($('sheet').open) $('sheet').close(); $('top').textContent = 'Unlock the board'; $('msg').textContent = ''; }
 $('lock').addEventListener('click', lock);
 document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else if (key && Date.now() - away > 15 * 60e3) lock(); });
-$('login').addEventListener('submit', async e => { e.preventDefault(); key = $('key').value.trim(); $('msg').textContent = ''; try { await load(); $('key').value = ''; $('login').hidden = true; $('lock').hidden = false; } catch (x) { key = ''; $('msg').textContent = x.message; } });
+$('login').addEventListener('submit', async e => { e.preventDefault(); key = $('key').value.trim(); $('msg').textContent = ''; try { await load(); $('key').value = ''; $('login').hidden = true; $('lock').hidden = false; $('top').focus({ preventScroll: true }); } catch (x) { key = ''; $('msg').textContent = x.message; } });
 }

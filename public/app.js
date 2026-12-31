@@ -179,8 +179,9 @@ const survey = Survey({ questions: QUESTIONS, behaviour: BEHAVIOUR, esc, go, job
 // ---- Changing answers ----
 let toastTimer;
 function toast(text, undo) {
+  $('live').textContent = ''; setTimeout(() => { $('live').textContent = text + (undo ? ' There’s an Undo button at the end of the page.' : ''); }, 100);
   $('toast-text').textContent = text; $('undo').hidden = !undo; $('toast').hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 10000 : 3000);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 20000 : 5000);
 }
 const remember = () => { prev = { d: copy(d), example, quotes, mine }; };
 function redraw(open) { drawQuestions(); drawStages(open); draw(); }

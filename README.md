@@ -83,3 +83,4 @@ Add `COMPANIES_HOUSE_KEY=...` to `.dev.vars` to try company lookup. Comments are
 - Legal content was checked against the linked sources in December 2026, not by a solicitor.
 
 The typefaces are Gabarito and Figtree, under the Open Font License in `public/fonts/OFL.txt`.
+- Accessibility was checked with axe and a keyboard, not with a real screen reader or by disabled people.
