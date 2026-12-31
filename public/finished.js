@@ -26,6 +26,8 @@ const Finished = (() => {
       look: ['The roof covering, windows and doors are in', 'It is watertight, with no rain getting in'], src: ['which'] },
     roof: { label: 'Roof', match: /roof|slate|gutter/, inspect: 'If half or more of the roof was replaced, a registered roofer or building control has confirmed it meets the insulation rules',
       look: ['No tiles or slates look cracked or loose', 'The lead flashings are complete and secure', 'Gutters and downpipes are fixed firmly and don’t leak in the rain'], ask: ['The written guarantee, and whether insurance backs it if the firm closes'], src: ['labc', 'roof'], ownInspect: true },
+    windows: { label: 'Windows and outside doors', match: /window|glazing|patio door|bi-?fold/, inspect: 'If windows were replaced, a registered installer or building control has confirmed they meet the rules',
+      look: ['They open, close and lock, and you have the keys', 'It is watertight, with no rain getting in'], src: ['labc', 'which', 'scheme'], ownInspect: true },
     first: { label: 'First fix, before plastering', match: /first[ -]?fix|1st[ -]?fix/, inspect: 'It was watertight, and building control had approved the structure, before first fix began',
       look: ['Cables and the boxes for sockets and switches are in', 'Water, waste and heating pipes are in', 'Stud walls and door linings are in', 'Every socket, switch, light and tap is where you want it. Moving them after plastering costs more'], ask: ['Nothing yet for the electrics. The certificate comes after second fix, once the whole job is tested'], src: ['fixes', 'firstElec'], ownInspect: true },
     plaster: { label: 'Plastering', match: /plaster|skim|dry ?lin/,

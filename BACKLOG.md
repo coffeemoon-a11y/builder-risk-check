@@ -5,9 +5,8 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 ## To do
 
 1. **Try the work plan on a real job** and fix what is confusing.
-2. **More drawings:** roofs, windows, outside.
-3. **Accessibility check** against WCAG 2.2 AA: keyboard, screen reader names, contrast and text size.
-4. **Reminder before a payment**, as a calendar file, so no account or server is needed.
+2. **Accessibility check** against WCAG 2.2 AA: keyboard, screen reader names, contrast and text size.
+3. **Reminder before a payment**, as a calendar file, so no account or server is needed.
 
 ## Waiting
 
@@ -19,6 +18,7 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## Done
 
+- 31 December 2026: drawings for flat and sloping roofs, windows, garden doors, paving, steps and fences, 13 more choices. A finished list for windows. A job that is only a roof opens on extra costs first.
 - 30 December 2026: the homeowner's own pictures. A photo or screenshot beside a choice, or in place of the drawings. Up to four in a plan, sent as small copies inside the link.
 - 30 December 2026: a feedback board. Comments, replies and votes, groups with a proposed solution, progress shown to the people who asked, reports, and a moderator's page for a phone. Then nine fixes from a security and privacy review: the plan no longer passes through a website on its way to WhatsApp or stays in browser history, a warning before contact details are sent, "Delete everything on this device", hidden comments deleted after 30 days.
 - 30 December 2026: new main purpose. A work plan that homeowner and builder share: choices with drawings, extra costs, photos, a WhatsApp button and a final bill check. The payment check moved to `/check`.

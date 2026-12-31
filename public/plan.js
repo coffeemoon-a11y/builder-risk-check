@@ -48,7 +48,7 @@ function start() {
     <form id="new" autocomplete="off">
       <label class="lab">What’s the job?<input id="new-name" maxlength="60" placeholder="New bathroom"></label>
       <label class="lab">What was the quote? You can leave this empty<input id="new-quote" inputmode="decimal" placeholder="£"></label>
-      <fieldset class="ask"><legend>What’s being worked on?</legend><div class="chips">${[...ROOMS, 'Roof', 'Something else'].map(r => `<label><input type="checkbox" name="room" value="${r}"><span>${r}</span></label>`).join('')}</div></fieldset>
+      <fieldset class="ask"><legend>What’s being worked on?</legend><div class="chips">${[...ROOMS, 'Something else'].map(r => `<label><input type="checkbox" name="room" value="${r}"><span>${r}</span></label>`).join('')}</div></fieldset>
       <fieldset class="ask"><legend>How far has the work got?</legend>${chips('now', NOW, 'first')}</fieldset>
       <p class="msg" id="new-msg" role="alert"></p><button class="btn">Start the plan</button></form>
     <button type="button" class="link" data-do="example">See a made-up example</button>
@@ -60,8 +60,8 @@ function start() {
     if (!rooms.length) { $('new-msg').textContent = 'Choose at least one.'; return; }
     plan = { v: 1, id: Share.newId(), ver: 0, name: $('new-name').value.trim() || 'My work plan', now: e.target.elements.now.value, items: [], quote: Costs.money($('new-quote').value), costs: [] };
     for (const room of rooms) for (const [c, x] of Object.entries(CHOICES)) if (x.rooms.includes(room)) plan.items.push({ id: Share.newId(6), room, c, t: '', o: '', n: '', by: x.by });
-    for (const area of [...rooms, 'Any']) for (const [w, per] of Costs.MIGHT[area] || []) plan.costs.push({ id: Share.newId(6), k: 'might', w, per, p: '', n: '', s: '', a: '', m: '', cap: 0 });
-    sent = null; save(); go(plan.items.length ? 'list' : 'costs');
+    for (const area of new Set([...rooms.map(r => /roof/i.test(r) ? 'Roof' : r), 'Any'])) for (const [w, per] of Costs.MIGHT[area] || []) plan.costs.push({ id: Share.newId(6), k: 'might', w, per, p: '', n: '', s: '', a: '', m: '', cap: 0 });
+    sent = null; save(); go(rooms.every(r => /roof|else/i.test(r)) ? 'costs' : 'list'); // on a roof, what might be hidden matters most
   });
 }
 
@@ -88,7 +88,7 @@ function answerBox(i) {
     ${s === 'cost' ? '<button type="button" class="btn" data-do="accept">Accept the extra cost</button>' : s === 'other' && r.o ? '<button type="button" class="btn" data-do="take">Go with their suggestion</button>' : ''}</div>`;
 }
 function edit(i) {
-  page(`<div class="paper one"><p class="where">${esc(i.room)}</p><h1 tabindex="-1">${esc(title(i))}</h1><p>${i.c ? esc(CHOICES[i.c].why) : ''} <b>${late(i, plan) ? 'This may be late to change, so ask what it would cost.' : i.by === 'first' ? 'Settle it before pipes and cables go in.' : 'Settle it before things are ordered.'}</b></p>
+  page(`<div class="paper one"><p class="where">${esc(i.room)}</p><h1 tabindex="-1">${esc(title(i))}</h1><p>${i.c ? esc(CHOICES[i.c].why) : ''} <b>${late(i, plan) ? 'This may be late to change, so ask what it would cost.' : i.by === 'first' ? 'Settle it before pipes and cables go in.' : 'Settle it before things are ordered.'}</b></p>${i.c && CHOICES[i.c].law ? `<p class="fine law">${esc(CHOICES[i.c].law[0])} ${links([CHOICES[i.c].law.slice(1)])}</p>` : ''}
     <div id="answer">${answerBox(i)}</div>
     <form id="edit" autocomplete="off">${i.c ? `<fieldset class="ask"><legend>What would you like?</legend>${tiles(i, 'o', i.o)}</fieldset>` : ''}
     <label class="lab">${i.c ? 'Anything to add?' : 'What would you like?'}<textarea id="note" maxlength="${Share.MAX_TEXT}" placeholder="${i.c ? 'Size, colour, product name' : 'Describe it as you picture it'}">${esc(i.n)}</textarea></label>
@@ -237,7 +237,7 @@ $('page').addEventListener('input', e => {
   const left = builder.plan.items.filter(x => ['waiting', 'changed'].includes(Share.state({ ...x, r: builder.r[x.id] || x.r }))).length;
   $('left').textContent = left ? `${left} still to answer` : '';
 });
-function openAsBuilder(p) { const old = PREVIEW ? null : load(MY_ANSWERS + p.id); builder = { plan: p, r: {}, tab: p.items.length ? 'looks' : 'costs' }; for (const i of p.items) if (old?.r?.[i.id]) builder.r[i.id] = old.r[i.id]; builder.r = Share.cleanAnswers({ v: 1, plan: p.id, r: builder.r }, CHOICES, p).r;
+function openAsBuilder(p) { const old = PREVIEW ? null : load(MY_ANSWERS + p.id); builder = { plan: p, r: {}, tab: p.items.every(i => /roof/i.test(i.room)) ? 'costs' : 'looks' }; for (const i of p.items) if (old?.r?.[i.id]) builder.r[i.id] = old.r[i.id]; builder.r = Share.cleanAnswers({ v: 1, plan: p.id, r: builder.r }, CHOICES, p).r;
   for (const i of p.items) if (Share.state(i) === 'agreed' && builder.r[i.id]?.m !== Share.mark(i)) delete builder.r[i.id]; // the homeowner took their suggestion, so the old answer is done with
   // The homeowner's decisions come from their link. The builder's own unsent prices and finds are put back on top.
   const known = Array.isArray(old?.known) ? old.known : [], here = new Set(p.costs.map(x => x.id));

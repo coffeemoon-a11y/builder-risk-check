@@ -6,7 +6,10 @@ const Pictures = (() => {
     ['Homebuilding & Renovating: first fix and second fix', 'https://www.homebuilding.co.uk/structure/first-fix-vs-second-fix'],
     ['Checkatrade: first fix electrics', 'https://www.checkatrade.com/blog/planning-guides/first-fix-electrics'],
     ['Book a Builder UK: when to fix decisions', 'https://www.bookabuilderuk.com/blog/renovation-decision-freeze-checklist'],
-    ['IET: socket and switch heights', 'https://electrical.theiet.org/media/1495/accessory_mounting_heights.pdf']
+    ['IET: socket and switch heights', 'https://electrical.theiet.org/media/1495/accessory_mounting_heights.pdf'],
+    ['Homebuilding & Renovating: flat roofs', 'https://www.homebuilding.co.uk/advice/flat-roofs'],
+    ['Homebuilding & Renovating: window styles', 'https://www.homebuilding.co.uk/advice/window-styles-how-to-make-the-right-choice'],
+    ['LABC: level thresholds and drainage', 'https://labc.co.uk/news/level-thresholds-landing-and-drainage']
   ];
   const CHOICES = {
     layout: { t: 'Kitchen layout', by: 'first', kind: 'kitchen', rooms: ['Kitchen'], why: 'Pipes, cables and sockets all follow the layout.', o: { one: 'One wall', galley: 'Two facing rows', l: 'L shape', u: 'U shape', island: 'With an island' } },
@@ -24,7 +27,20 @@ const Pictures = (() => {
     edge: { t: 'Edge of the tiles', by: 'fit', kind: 'bathroom', rooms: ['Bathroom'], why: 'A trim goes in as the tiles go up.', o: { metal: 'Slim metal trim', round: 'Rounded trim', none: 'No trim' } },
     boards: { t: 'Floorboard direction', by: 'fit', kind: 'second', rooms: ['Kitchen', 'Living room', 'Bedroom', 'Hall'], why: 'It can’t be turned once it is laid.', o: { away: 'Away from the door', across: 'Across the room', herring: 'Herringbone' } },
     join: { t: 'Floor between rooms', by: 'fit', kind: 'second', rooms: ['Hall', 'Kitchen'], why: 'The floors may need to finish at the same height.', o: { through: 'Carries straight through', strip: 'Strip at the doorway' } },
-    skirting: { t: 'Skirting board', by: 'fit', kind: 'second', rooms: ['Living room', 'Bedroom', 'Hall'], why: 'It is ordered with the doors and frames.', o: { square: 'Plain square', round: 'Rounded top', shaped: 'Traditional shape' } }
+    skirting: { t: 'Skirting board', by: 'fit', kind: 'second', rooms: ['Living room', 'Bedroom', 'Hall'], why: 'It is ordered with the doors and frames.', o: { square: 'Plain square', round: 'Rounded top', shaped: 'Traditional shape' } },
+    cover: { t: 'Flat roof covering', by: 'fit', kind: 'roof', rooms: ['Flat roof'], why: 'They look different, and each is fitted in its own way.', o: { felt: 'Felt, in strips', rubber: 'Rubber, in one sheet', fibre: 'Fibreglass, with raised edges' } },
+    rooflight: { t: 'Window in the roof', by: 'fit', kind: 'roof', rooms: ['Flat roof'], why: 'The opening is built to fit it.', o: { flat: 'Flat glass', dome: 'Dome', lantern: 'Raised glass, like a small roof' } },
+    rain: { t: 'Where the rain goes', by: 'fit', kind: 'roof', rooms: ['Flat roof'], why: 'The roof is built to slope towards it.', o: { gutter: 'Gutter along the edge', wall: 'Through a low wall, into a pipe' } },
+    slates: { t: 'Roof tiles', by: 'fit', kind: 'roof', rooms: ['Sloping roof'], why: 'Ask to see one next to the tiles that are staying.', o: { slate: 'Large flat slates', plain: 'Small flat tiles', curved: 'Wavy tiles' } },
+    gutter: { t: 'Gutter shape', by: 'fit', kind: 'roof', rooms: ['Sloping roof'], why: 'New lengths need to join any that are staying.', o: { round: 'Half round', square: 'Square' } },
+    opens: { t: 'How the windows open', by: 'fit', kind: 'windows', rooms: ['Windows'], why: 'Windows are made to order, often in about 12 weeks. It’s hard to change once they’re ordered.', o: { side: 'Out, from the side', top: 'Out, from the bottom', sash: 'Slide up and down', tilt: 'Tilt in at the top', fixed: 'Don’t open' } },
+    bars: { t: 'Bars across the glass', by: 'fit', kind: 'windows', rooms: ['Windows'], why: 'They change how the house looks from the street.', o: { none: 'No bars', top: 'Only at the top', all: 'Small panes' } },
+    frame: { t: 'Frame colour', by: 'fit', kind: 'windows', rooms: ['Windows'], why: 'The inside and outside can be different colours.', o: { white: 'White on both sides', dark: 'Dark on both sides', two: 'Dark outside, white inside' } },
+    glass: { t: 'Glass', by: 'fit', kind: 'windows', rooms: ['Windows'], why: 'Frosted glass keeps a bathroom private. It’s chosen when the window is ordered.', o: { clear: 'Clear', half: 'Frosted at the bottom', frost: 'Frosted all over' } },
+    garden: { t: 'Garden doors', by: 'fit', kind: 'windows', rooms: ['Windows'], why: 'Doors need space to open, so think about furniture and paving too.', o: { pair: 'A pair that opens out', slide: 'Sliding', fold: 'Folding to one side' } },
+    paving: { t: 'Paving pattern', by: 'fit', kind: 'other', rooms: ['Outside'], why: 'It sets which sizes to order.', law: ['For a front garden in England, paving more than 5 square metres can need planning permission, unless rain soaks through it or runs onto grass or a border.', 'Planning Portal: paving your front garden', 'https://www.planningportal.co.uk/info/200130/common_projects/45/paving_your_front_garden'], o: { rows: 'One size, in rows', mixed: 'Mixed sizes', herring: 'Herringbone blocks' } },
+    step: { t: 'Step at the garden door', by: 'fit', kind: 'other', rooms: ['Outside'], why: 'A level doorway needs a drain in front of it, so settle it before the paving goes down.', o: { level: 'Level, with a drain', down: 'One step down' } },
+    fence: { t: 'Fence', by: 'fit', kind: 'other', rooms: ['Outside'], why: 'Agree the height as well.', o: { solid: 'Solid panels', slats: 'Slats with gaps', rails: 'Open rails' } }
   };
 
   const R = (x, y, w, h, c, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${c}"${r ? ` rx="${r}"` : ''}/>`;
@@ -48,6 +64,14 @@ const Pictures = (() => {
   const units = (x, w) => R(x, 78, w, 30, 'pc') + P(`M${x + w / 2} 78v30`, 'pl') + R(x - 3, 72, w + 6, 6, 'ps');
   const plan = R(0, 0, 200, 130, 'pw') + R(30, 12, 140, 106, 'pp');
   const doorway = '<path d="M80 118h40" class="gap"/>';
+
+  // Outside: a roof seen from above and in front, a window in a brick wall, and a garden.
+  const sky = R(0, 0, 200, 130, 'pw'), eaves = R(8, 66, 184, 12, 'pc') + R(20, 78, 160, 52, 'pa'), flatRoof = sky + eaves + P('M36 30h128l28 36H8z', 'pr');
+  const lawn = sky + R(0, 106, 200, 24, 'grass'), posts = [10, 96, 182].map(x => R(x, 26, 8, 84, 'ps')).join('');
+  const pane = (x, y, w, h) => R(x, y, w, h, 'pg'), win = glass => R(0, 0, 200, 130, 'pa') + R(48, 14, 104, 98, 'pc') + glass + R(42, 112, 116, 8, 'pc');
+  const two = pane(56, 22, 42, 82) + pane(102, 22, 42, 82), scene = R(56, 22, 88, 82, 'pg') + C(100, 52, 13, 'grass') + R(97, 62, 6, 42, 'pb');
+  const halves = (out, inn) => R(0, 0, 100, 130, 'pa') + R(100, 0, 100, 130, 'pw') + [[24, out], [124, inn]].map(([x, c]) => R(x, 22, 52, 78, c) + pane(x + 9, 31, 34, 60)).join('') + P('M100 0v130', 'pl') + '<text x="50" y="119" text-anchor="middle" class="on-brick">Outside</text><text x="150" y="119" text-anchor="middle">Inside</text>';
+  const mixed = [[0, 0, 60, 40], [60, 0, 40, 40], [100, 0, 60, 60], [160, 0, 40, 30], [160, 30, 40, 30], [0, 40, 40, 50], [40, 40, 60, 30], [40, 70, 60, 60], [0, 90, 40, 40], [100, 60, 40, 30], [140, 60, 60, 40], [100, 90, 40, 40], [140, 100, 60, 30]].map(a => R(...a, 'slab')).join('');
 
   const DRAW = {
     layout: { one: () => plan + R(30, 12, 140, 24, 'pa'), galley: () => plan + R(30, 12, 140, 24, 'pa') + R(30, 94, 140, 24, 'pa'), l: () => plan + P('M30 12h140v24H54v82H30z', 'pa'), u: () => plan + P('M30 12h140v106h-24V36H54v82H30z', 'pa'), island: () => plan + R(30, 12, 140, 24, 'pa') + R(66, 64, 68, 26, 'pa', 2) },
@@ -79,7 +103,56 @@ const Pictures = (() => {
       through: () => R(0, 0, 200, 130, 'pw') + [0, 1, 2, 3, 4, 5, 6].map(i => R(10, 16 + i * 14, 180, 14, 'pb')).join('') + R(94, 16, 12, 28, 'pw') + R(94, 86, 12, 28, 'pw'),
       strip: () => R(0, 0, 200, 130, 'pw') + [0, 1, 2, 3, 4, 5, 6].map(i => R(10, 16 + i * 14, 88, 14, 'pb')).join('') + grid(102, 16, 88, 98, 22, 24.5) + R(94, 16, 12, 28, 'pw') + R(94, 86, 12, 28, 'pw') + R(96, 44, 8, 42, 'ps')
     },
-    skirting: {}
+    skirting: {},
+    cover: {
+      felt: () => sky + eaves + [0, 1, 2, 3].map(i => P(`M${36 - i * 7} ${30 + i * 9}h${128 + i * 14}l7 9H${29 - i * 7}z`, 'pr')).join(''),
+      rubber: () => sky + eaves + P('M36 30h128l28 36H8z', 'pr'),
+      fibre: () => sky + eaves + P('M36 30h128l28 36H8z', 'pr pale') + P('M10 65L37 31h126l27 34z', 'trim')
+    },
+    rooflight: {
+      flat: () => flatRoof + P('M74 38h52l10 20H64z', 'pg'), dome: () => flatRoof + P('M62 54c0-46 76-46 76 0z', 'pg') + P('M76 43c4-12 12-16 20-17', 'shine') + R(58, 52, 84, 6, 'pc', 2),
+      lantern: () => flatRoof + P('M60 54l22-34h36l22 34z', 'pg') + P('M82 20l8 34M118 20l-8 34', 'pl') + R(56, 52, 88, 6, 'pc', 2)
+    },
+    rain: {
+      gutter: () => sky + R(30, 48, 140, 82, 'pa') + R(20, 34, 160, 8, 'pr') + P('M20 42h160v4c0 5-3 8-8 8H28c-5 0-8-3-8-8z', 'pc') + R(150, 54, 9, 76, 'pc'),
+      wall: () => sky + R(30, 30, 140, 100, 'pa') + R(24, 24, 152, 8, 'pc') + R(94, 46, 12, 6, 'pk') + P('M88 56h24l-4 16h-16z', 'pc') + R(95.5, 72, 9, 58, 'pc')
+    },
+    slates: {
+      slate: () => sky + grid(0, 0, 200, 130, 40, 26, 20, 'pr'),
+      plain: () => sky + grid(0, 0, 200, 130, 18, 14.5, 9, 'pa'),
+      curved: () => sky + [4, 3, 2, 1, 0].map(r => P(`M0 ${r * 30 - 12}v32${'q6.25 9 12.5 0t12.5 0'.repeat(8)}v-32z`, 'pa') + [...Array(8)].map((_, i) => P(`M${i * 25} ${r * 30 - 10}v30`, 'pl')).join('')).join('')
+    },
+    gutter: {
+      round: () => R(0, 0, 200, 130, 'pw') + P('M0 0h92v24H0z', 'pr') + R(0, 24, 62, 106, 'pa') + P('M74 44h84c0 56-84 56-84 0z', 'pc'),
+      square: () => R(0, 0, 200, 130, 'pw') + P('M0 0h92v24H0z', 'pr') + R(0, 24, 62, 106, 'pa') + P('M74 44h84v42H74z', 'pc')
+    },
+    opens: {
+      side: () => sky + win(pane(56, 22, 42, 82)) + P('M102 22l34 10v82l-34-10z', 'pg') + P('M98 63h-10', 'pl'),
+      top: () => sky + win(pane(56, 22, 88, 82)) + P('M56 22h88l12 74H44z', 'pg'),
+      sash: () => sky + win(R(56, 22, 88, 82, 'pk') + pane(56, 22, 88, 40) + pane(56, 48, 88, 40)) + P('M172 92V52m-7 9 7-9 7 9', 'pl2'),
+      tilt: () => sky + win(R(56, 22, 88, 82, 'pk')) + P('M68 34h64l12 70H56z', 'pg'),
+      fixed: () => sky + win(pane(56, 22, 88, 82))
+    },
+    bars: { none: () => sky + win(two), top: () => sky + win(two + P('M56 46h42M102 46h42M77 22v24M123 22v24', 'bar')), all: () => sky + win(two + P('M56 49h42M56 76h42M102 49h42M102 76h42M77 22v82M123 22v82', 'bar')) },
+    frame: {
+      white: () => halves('light', 'light'), dark: () => halves('dark', 'dark'), two: () => halves('dark', 'light')
+    },
+    glass: { clear: () => sky + win(scene), half: () => sky + win(scene + R(56, 60, 88, 44, 'mist')), frost: () => sky + win(scene + R(56, 22, 88, 82, 'mist')) },
+    garden: {
+      pair: () => room() + R(46, 14, 108, 94, 'pk') + P('M46 14l-28 10v94l28-10zM154 14l28 10v94l-28-10z', 'pg'),
+      slide: () => room() + R(28, 14, 144, 94, 'pc') + pane(34, 20, 64, 82) + R(98, 20, 68, 82, 'pk') + pane(82, 24, 60, 82) + P('M100 66h26m-7-6 7 6-7 6', 'pl'),
+      fold: () => room() + R(28, 14, 144, 94, 'pc') + R(34, 20, 132, 82, 'pk') + [0, 1, 2, 3].map(i => P(`M${34 + i * 13} ${i % 2 ? 30 : 20}l13 ${i % 2 ? -10 : 10}v82l-13 ${i % 2 ? 10 : -10}z`, 'pg')).join('')
+    },
+    paving: { rows: () => grid(0, 0, 200, 130, 40, 32.5, 0, 'slab'), mixed: () => mixed, herring: () => herring('pa', 13) },
+    step: {
+      level: () => R(0, 0, 200, 130, 'pw') + R(0, 78, 88, 52, 'pb') + R(88, 78, 112, 52, 'slab') + R(76, 6, 12, 72, 'pg') + R(90, 78, 14, 11, 'pk') + P('M92 78h10', 'drain') + P('M34 66h32m-8-6 8 6-8 6M116 66h32m-8-6 8 6-8 6', 'pl2'),
+      down: () => R(0, 0, 200, 130, 'pw') + R(0, 58, 88, 72, 'pb') + R(88, 92, 112, 38, 'slab') + R(76, 0, 12, 58, 'pg') + P('M30 46h34m-8-6 8 6-8 6M104 58v24m-6-8 6 8 6-8', 'pl2')
+    },
+    fence: {
+      solid: () => lawn + posts + [0, 1].map(k => [0, 1, 2, 3, 4, 5].map(i => R(18 + k * 86 + i * 13, 32, 13, 74, 'pb')).join('')).join(''),
+      slats: () => lawn + posts + [0, 1].map(k => [0, 1, 2, 3, 4, 5].map(i => R(18 + k * 86, 32 + i * 12.5, 78, 8, 'pb')).join('')).join(''),
+      rails: () => lawn + posts + [44, 66, 88].map(y => R(10, y, 180, 8, 'pb')).join('')
+    }
   };
   // Skirting only reads clearly from the end, so its shape is drawn cut through.
   const cut = { square: 'M70 40h16v64H70z', round: 'M70 40h4c8 0 12 5 12 12v52H70z', shaped: 'M70 32h5c0 7 8 6 8 14 0 5 5 5 5 11v47H70z' };
@@ -89,6 +162,6 @@ const Pictures = (() => {
   const blank = () => room() + P('M84 52c0-20 32-20 32 0 0 12-16 12-16 24M100 86v2', 'pq');
   const own = () => room() + P('M66 34h68v52H92l-14 12V86H66zM78 50h44M78 62h44M78 74h26', 'pn');
   const svg = (choice, option) => `<svg viewBox="0 0 200 130" class="pic" aria-hidden="true">${(DRAW[choice]?.[option] || (CHOICES[choice] ? blank : own))()}</svg>`;
-  return { CHOICES, SOURCES, ROOMS: ['Kitchen', 'Bathroom', 'Living room', 'Bedroom', 'Hall'], svg, has: (c, o) => !!DRAW[c]?.[o] };
+  return { CHOICES, SOURCES, ROOMS: ['Kitchen', 'Bathroom', 'Living room', 'Bedroom', 'Hall', 'Flat roof', 'Sloping roof', 'Windows', 'Outside'], svg, has: (c, o) => !!DRAW[c]?.[o] };
 })();
 if (typeof module === 'object') module.exports = Pictures;
