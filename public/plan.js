@@ -103,7 +103,7 @@ function edit(i) {
     <div id="answer">${answerBox(i)}</div>
     <form id="edit" autocomplete="off">${i.c ? `<fieldset class="ask"><legend>What would you like?</legend>${tiles(i, 'o', i.o)}</fieldset>` : ''}
     <label class="lab">${i.c ? 'Anything to add?' : 'What would you like?'}<textarea id="note" maxlength="${Share.MAX_TEXT}" placeholder="${i.c ? 'Size, colour, product name' : 'Describe it as you picture it'}">${esc(i.n)}</textarea></label>
-    <div class="mine">${i.ph ? `${i.c ? '' : photo(i.ph, 'Your picture')}<label class="line-btn file">Change my picture<input type="file" id="own" accept="image/*"></label><button type="button" class="link" data-do="unpic">Remove my picture</button>` : '<label class="line-btn file">Add my own picture<input type="file" id="own" accept="image/*"></label>'}<p class="fine">A photo or a screenshot. A small copy goes with the plan, without the place or date it was taken.</p><p class="msg" id="own-msg" role="alert"></p></div></form>
+    <div class="mine">${i.ph ? `${i.c ? '' : photo(i.ph, 'Your picture')}<label class="line-btn file">Change my picture<input type="file" id="own" accept="image/*"></label><button type="button" class="link" data-do="unpic">Remove my picture</button>` : '<label class="line-btn file">Add my own picture<input type="file" id="own" accept="image/*"></label>'}<p class="fine">A photo or a screenshot. A small copy goes with the plan, without the place or date it was taken. Check it doesn’t show faces, a house number, names or an address.</p><p class="msg" id="own-msg" role="alert"></p></div></form>
     ${good(i.c ? CHOICES[i.c].kind : Finished.kindOf(i.t + ' ' + i.room))}
     <button type="button" class="btn" data-do="done">Done</button><button type="button" class="link" data-do="remove">Remove, it doesn’t apply</button></div>`, { back: 'list' });
   $('own').addEventListener('change', async e => {
@@ -156,7 +156,8 @@ function builderPage() {
 const photos = new Map();
 function photo(ph, alt = 'Photo from the builder', kind = 'photo') {
   if (!ph) return '';
-  if (!photos.has(ph)) photos.set(ph, URL.createObjectURL(new Blob([Uint8Array.from(atob(ph), c => c.charCodeAt(0))], { type: 'image/jpeg' })));
+  // A damaged photo must never stop the rest of the page from showing.
+  if (!photos.has(ph)) try { photos.set(ph, URL.createObjectURL(new Blob([Uint8Array.from(atob(ph), c => c.charCodeAt(0))], { type: 'image/jpeg' }))); } catch { return ''; }
   return `<img class="${kind}" src="${photos.get(ph)}" alt="${esc(alt)}">`;
 }
 const each = x => x.per === 'job' ? 'for the job' : `for each ${x.per}`;

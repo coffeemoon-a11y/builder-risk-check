@@ -24,6 +24,14 @@ test('the homeowner’s own picture travels with the plan, and changing it asks 
   assert.equal(plan({ items: [it('a', { ph: '"><img src=x>' })] }).items[0].o, ''); assert.equal(plan({ items: [it('a', { ph: '/9j/' + 'A'.repeat(9000) })] }).items[0].ph, undefined);
   assert.equal(plan({ items: ['a', 'b', 'c', 'd', 'e'].map(x => it(x)) }).items.filter(x => x.ph).length, Share.MAX_PICTURES);
 });
+test('a damaged photo is dropped from a choice, a cost and an answer', () => {
+  for (const ph of ['/9j/A', '/9j/AAAAA', '/9j/AA=', '/9j/A===', '/9j/AA==AAAA']) {
+    const p = plan({ items: [{ id: 'a', room: 'Bathroom', c: 'toilet', o: 'own', ph }], costs: [found({ ph })] });
+    assert.equal(p.items[0].ph, undefined, ph); assert.equal(p.items[0].o, ''); assert.equal(p.costs[0].ph, undefined, ph);
+    const a = Share.cleanAnswers({ v: 1, plan: 'p1', at: 1, r: {}, costs: [found({ ph })] }, CHOICES, p); assert.equal(a.costs.length, 1); assert.equal(a.costs[0].ph, undefined, ph);
+  }
+  for (const ph of ['/9j/AAAA', '/9j/AAA=', '/9j/AA==']) { assert.equal(Costs.jpeg(ph), true); atob(ph); }
+});
 test('a plan survives the trip through a link', async () => {
   const p = plan({ costs: [might()] }), s = await Share.pack(p);
   assert.match(s, /^[\w-]+$/); assert.deepEqual(Share.cleanPlan(await Share.unpack(s), CHOICES), p);
