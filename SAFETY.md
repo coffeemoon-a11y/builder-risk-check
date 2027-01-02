@@ -107,7 +107,7 @@ Untrue claims about a builder are mostly a matter for defamation law, not this a
 
 ### 3. What is done about it
 
-Checking first, flags, refusing contact details, Report, "Ask for another look", limits on how fast one address can post, one level of replies, text only, and two off switches: `REPLIES` and `COMMENTS`.
+Checking first, flags, refusing contact details, Report, "Ask for another look", limits on how fast one address can post, one level of replies, replies that come down with the comment they answer, text only, and two off switches: `REPLIES` and `COMMENTS`.
 
 **When something may be illegal:** tap "Don't show" first and think afterwards. If someone is in danger, call 999. Report child sexual abuse content to the [Internet Watch Foundation](https://report.iwf.org.uk/) or the police, and don't copy or share it. Hidden comments are deleted after 30 days, so if the police may need one, ask them before then.
 

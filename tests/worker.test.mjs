@@ -127,6 +127,19 @@ test('a reply can be reported, hidden, asked about again and put back', async ()
   assert.deepEqual((await call(e, '/api/admin/comments', 'GET', null, auth)).body.reports.map(x => [x.target, x.why]), [[r.id, 'illegal'], [r.id, 'again']]);
   await set({ status: 'public' }); assert.ok((await look(e)).comments.some(c => c.id === r.id)); assert.equal((await mine()).status, 'public');
 });
+test('replies come down with the comment they answer, come back with it, and go when it is deleted', async () => {
+  const e = env(), a = await post(e, 'First'), r = await post(e, 'Second', { kind: 'reply', parent: a.id }), q = (await call(e, '/api/comments', 'POST', say('Third', { kind: 'reply', parent: a.id }))).body, set = (id, status) => call(e, '/api/admin/comments/' + id, 'PATCH', { status }, auth), shown = async () => (await look(e)).comments.map(c => c.body).sort();
+  const mine = async c => (await call(e, '/api/mine', 'POST', { list: [{ id: c.id, token: c.token }] })).body[0], reply = parent => call(e, '/api/comments', 'POST', say('x', { kind: 'reply', parent }));
+  assert.equal((await mine(a)).replies, 1); await set(a.id, 'hidden'); await set(q.id, 'public');
+  assert.deepEqual(await shown(), []); assert.equal((await mine(r)).status, 'paused'); assert.equal((await mine(a)).replies, 0);
+  assert.equal((await reply(a.id)).status, 404); assert.equal((await reply(r.id)).status, 404);
+  assert.equal((await call(e, '/api/report', 'POST', { target: r.id, why: 'other' })).status, 404); assert.equal((await call(e, '/api/vote', 'POST', { target: r.id, voter: V(1), v: 1 })).status, 404);
+  await set(a.id, 'public'); assert.deepEqual(await shown(), ['First', 'Second', 'Third']); assert.equal((await mine(r)).status, 'public');
+  await call(e, '/api/report', 'POST', { target: r.id, why: 'other' }); const other = await post(e, 'Apart');
+  assert.equal((await call(e, '/api/comments/' + a.id, 'DELETE', { token: a.token })).status, 200);
+  assert.deepEqual(await shown(), ['Apart']); assert.equal((await mine(r)).status, 'gone'); assert.equal((await reply(r.id)).status, 404); assert.equal((await mine(other)).status, 'public');
+  for (const t of ['comments', 'reports']) assert.equal(e.raw.prepare('SELECT COUNT(*) n FROM ' + t).get().n, t === 'comments' ? 1 : 0);
+});
 test('contact details are refused before they are stored', async () => {
   const e = env(); for (const b of ['mail me at a@b.test', 'ring 07700 900123', 'I live at SW1A 1AA']) assert.equal((await call(e, '/api/comments', 'POST', say(b))).status, 400);
   assert.equal(e.raw.prepare('SELECT COUNT(*) n FROM comments').get().n, 0); assert.ok(flags('at 12 Acacia Avenue').includes('may be an address'));

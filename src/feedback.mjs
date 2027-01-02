@@ -25,21 +25,26 @@ const one = (db, sql, ...a) => db.prepare(sql).bind(...a).first();
 const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).results;
 const run = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).run()).meta.changes;
 
+// A reply shows only while the comment it answers does, so it can't be read out of context or repeat what was taken down.
+const SHOWN = "status = 'public' AND (parent = '' OR parent IN (SELECT id FROM comments WHERE status = 'public'))";
+
 // Totals are kept on each row, so showing the board reads few rows. One phone counts once for a whole group.
 async function count(db, target, topic) {
   await run(db, 'UPDATE comments SET votes = (SELECT COUNT(*) FROM votes WHERE target = ?1) WHERE id = ?1', target);
   if (topic) await run(db, `UPDATE topics SET votes = (SELECT COUNT(DISTINCT voter) FROM votes WHERE target = ?1 OR target IN (SELECT id FROM comments WHERE topic = ?1 AND status = 'public')),
     yes = (SELECT COUNT(*) FROM votes WHERE target = ?1 || ':fix' AND v = 1), no = (SELECT COUNT(*) FROM votes WHERE target = ?1 || ':fix' AND v = -1) WHERE id = ?1`, topic);
 }
+// Replies go with the comment they answer.
 async function erase(db, id) {
   const c = await one(db, 'SELECT topic FROM comments WHERE id = ?', id); if (!c) return false;
+  for (const r of await all(db, 'SELECT id FROM comments WHERE parent = ?', id)) await erase(db, r.id);
   await run(db, 'DELETE FROM votes WHERE target = ?', id); await run(db, 'DELETE FROM reports WHERE target = ?', id); await run(db, 'DELETE FROM comments WHERE id = ?', id);
   await count(db, id, c.topic); return true;
 }
 
 async function board(db, on) {
   const topics = await all(db, 'SELECT * FROM topics ORDER BY created DESC, rowid DESC LIMIT 100');
-  const comments = await all(db, "SELECT id, created, kind, body, topic, parent, votes FROM comments WHERE status = 'public' ORDER BY created DESC, rowid DESC LIMIT 300");
+  const comments = await all(db, `SELECT id, created, kind, body, topic, parent, votes FROM comments WHERE ${SHOWN} ORDER BY created DESC, rowid DESC LIMIT 300`);
   return json({ topics, comments: on.replies ? comments : comments.filter(c => !c.parent), replies: on.replies });
 }
 
@@ -53,7 +58,7 @@ async function add(db, request, kinds, on) {
   let topic = '', parent = '';
   if (v.parent) {
     if (!on.replies) throw fail(403, 'Replies are switched off');
-    const p = isId(v.parent) && await one(db, "SELECT id, topic, parent FROM comments WHERE id = ? AND status = 'public'", v.parent); if (!p) throw fail(404, 'That comment is no longer here');
+    const p = isId(v.parent) && await one(db, `SELECT id, topic, parent FROM comments WHERE id = ? AND ${SHOWN}`, v.parent); if (!p) throw fail(404, 'That comment is no longer here');
     parent = p.parent || p.id; topic = p.topic; // replies stay one level deep
   } else if (v.topic) { if (!isId(v.topic) || !await one(db, 'SELECT id FROM topics WHERE id = ?', v.topic)) throw fail(404, 'That idea is no longer here'); topic = v.topic; }
   const about = v.about && typeof v.about === 'object' ? v.about : {}, level = LEVELS.includes(about.level) ? about.level : null;
@@ -67,7 +72,7 @@ async function add(db, request, kinds, on) {
 async function vote(db, request) {
   const { target, voter, v, fix } = await readJson(request);
   if (!isId(target) || !isId(voter) || !(fix ? [1, 0, -1] : [1, 0]).includes(v)) throw fail(400, 'That vote is not valid');
-  const t = await one(db, 'SELECT id, solution FROM topics WHERE id = ?', target), c = !t && await one(db, "SELECT topic FROM comments WHERE id = ? AND status = 'public'", target);
+  const t = await one(db, 'SELECT id, solution FROM topics WHERE id = ?', target), c = !t && await one(db, `SELECT topic FROM comments WHERE id = ? AND ${SHOWN}`, target);
   if (!t && !c || fix && !t?.solution) throw fail(404, 'That is no longer here');
   const key = fix ? target + ':fix' : target, who = await sha('vote:' + voter);
   if (v) await run(db, 'INSERT INTO votes (target, voter, v) VALUES (?, ?, ?) ON CONFLICT (target, voter) DO UPDATE SET v = excluded.v', key, who, v); else await run(db, 'DELETE FROM votes WHERE target = ? AND voter = ?', key, who);
@@ -80,7 +85,7 @@ async function mine(db, request, on) {
   const { list } = await readJson(request), out = [];
   for (const x of (Array.isArray(list) ? list : []).slice(0, 30)) {
     if (!isId(x?.id) || typeof x.token !== 'string') continue;
-    const c = await one(db, "SELECT c.id, c.status, c.reason, c.topic, t.title, t.status AS stage, t.solution, t.note, (SELECT COUNT(*) FROM comments r WHERE r.parent = c.id AND r.status = 'public') AS replies FROM comments c LEFT JOIN topics t ON t.id = c.topic WHERE c.id = ? AND c.token_hash = ?", x.id, await sha(x.token));
+    const c = await one(db, "SELECT c.id, CASE WHEN c.status = 'public' AND c.parent != '' AND NOT EXISTS (SELECT 1 FROM comments p WHERE p.id = c.parent AND p.status = 'public') THEN 'paused' ELSE c.status END AS status, c.reason, c.topic, t.title, t.status AS stage, t.solution, t.note, (SELECT COUNT(*) FROM comments r WHERE r.parent = c.id AND r.status = 'public' AND c.status = 'public') AS replies FROM comments c LEFT JOIN topics t ON t.id = c.topic WHERE c.id = ? AND c.token_hash = ?", x.id, await sha(x.token));
     if (c && !on.replies) c.replies = 0;
     out.push(c || { id: x.id, status: 'gone' });
   }
@@ -91,7 +96,7 @@ async function report(db, request) {
   const { target, token, why, body } = await readJson(request); if (!isId(target)) throw fail(404, 'That is no longer here');
   refuse(words(body, 500));
   const own = typeof token === 'string'; // someone asking for another look at their own hidden comment
-  const c = own ? await one(db, 'SELECT id FROM comments WHERE id = ? AND token_hash = ?', target, await sha(token)) : await one(db, "SELECT id FROM comments WHERE id = ? AND status = 'public'", target);
+  const c = own ? await one(db, 'SELECT id FROM comments WHERE id = ? AND token_hash = ?', target, await sha(token)) : await one(db, `SELECT id FROM comments WHERE id = ? AND ${SHOWN}`, target);
   if (!c) throw fail(404, 'That is no longer here');
   const { n } = await one(db, 'SELECT COUNT(*) AS n FROM reports'); if (n >= MAX_PENDING) throw fail(503, 'Please try again another day.');
   await run(db, 'INSERT INTO reports (id, created, target, why, body) VALUES (?, ?, ?, ?, ?)', crypto.randomUUID(), day(), target, own ? 'again' : WHY.includes(why) ? why : 'other', words(body, 500));

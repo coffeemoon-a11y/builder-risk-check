@@ -15,7 +15,7 @@ const Mine = (() => {
   async function news() {
     const mine = all(), list = Object.entries(mine).filter(([, c]) => c.token).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 30).map(([id, c]) => ({ id, token: c.token }));
     if (!list.length) return [];
-    return (await call('/api/mine', 'POST', { list })).map(x => ({ ...x, body: mine[x.id].body, isNew: (mine[x.id].seen || 'pending') !== sign(x) }));
+    return (await call('/api/mine', 'POST', { list })).map(x => ({ ...x, body: mine[x.id].body, kind: mine[x.id].kind, isNew: (mine[x.id].seen || 'pending') !== sign(x) }));
   }
   const seen = list => { const o = all(); for (const x of list) if (o[x.id]) o[x.id].seen = sign(x); save(o); };
   const voter = () => { let v = get(VOTER, ''); if (!v) { v = crypto.randomUUID(); set(VOTER, v); } return v; };
