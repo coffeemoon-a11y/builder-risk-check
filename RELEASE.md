@@ -31,7 +31,7 @@ Two things the guidance does not say: whether sign-up asks for a payment card, a
        npx wrangler d1 create builder-risk-check --jurisdiction eu
 
    Put the `database_id` it prints into `wrangler.jsonc` in place of the zeros. The id is not a secret.
-5. **Read `SAFETY.md`** and finish the risk assessment in it.
+5. **Read `SAFETY.md`** and work through "What only the owner can do". Sign and date the two assessments.
 6. **Test, then release.** Comments stay off until step 7.
 
        npm test
@@ -51,7 +51,7 @@ Two things the guidance does not say: whether sign-up asks for a payment card, a
 - Add it to the home screen, switch on flight mode and open it again.
 - Make a plan, send it on WhatsApp to a second phone, answer it there and send it back. Try one plan with four pictures of the homeowner's own, which makes the longest link, and one answer with a photo. The answers must arrive, and changes must be marked as new.
 - At `/check`, add a payment reminder on an iPhone and on an Android phone, from the browser and from the home screen. It must open in the calendar at the right time.
-- Send a comment at `/feedback`. It must not appear to anyone else. Approve it at `/admin`, group it, propose a solution and mark it delivered. The phone that sent it must show each step. Then delete it.
+- Send a comment at `/feedback`. It must not appear to anyone else. Approve it at `/admin`, group it, propose a solution and mark it delivered. The phone that sent it must show each step. Reply to it from a second phone, approve the reply, report it, hide it, and ask for another look. Then delete both.
 - In the Cloudflare dashboard, open the app's Observability page. No requests should be listed.
 - Open `/admin` in a private window. It must ask for the email code first. Then open `/api/admin/comments` the same way.
 - If lookup is on, look up one company and compare it with the public register.
@@ -66,6 +66,7 @@ Run `npm test`, then `npm run deploy`. If a file in `public/` changed, raise the
 |---|---|
 | The new version is broken | `npx wrangler rollback`, then choose the last good version. It does not change the database |
 | Comments are being abused | Set `COMMENTS` to `"off"` in `wrangler.jsonc`, then `npx wrangler deploy` |
+| Replies are causing trouble, but comments are fine | Set `REPLIES` to `"off"` the same way. It hides replies and keeps them in the database |
 | Comments were lost | `npx wrangler d1 time-travel restore builder-risk-check --timestamp="2027-01-01T12:00:00+00:00"` with the right time. It goes back at most 7 days and replaces everything newer, including deletions people asked for |
 | The admin key may be known to others | Run step 7 again with a new key |
 | Errors with no clear cause | `npx wrangler tail` shows requests live, without storing them. They can include visitors' addresses, so don't save the output |

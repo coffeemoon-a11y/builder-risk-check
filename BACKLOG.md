@@ -17,6 +17,7 @@ The top unfinished item that isn't waiting comes next. One item at a time.
 
 ## Done
 
+- 2 January 2027: replies on the feedback board are on, as the owner chose. Each one is still read first, and can be reported or asked about again. `SAFETY.md` now has full drafts of the two assessments and a list of what only the owner can do.
 - 31 December 2026: a reminder before a payment. It makes a calendar file on the phone, for 9am the day before, listing what hasn't been ticked yet. Not tried on real phones.
 - 31 December 2026: accessibility check against WCAG 2.2 AA with axe and a keyboard, on every main screen, light and dark. Fixed: text now grows with the phone's or browser's text size, the keyboard keeps its place after a tap, each screen has its own title, messages are read out, and Undo stays for 20 seconds.
 - 31 December 2026: drawings for flat and sloping roofs, windows, garden doors, paving, steps and fences, 13 more choices. A finished list for windows. A job that is only a roof opens on extra costs first.

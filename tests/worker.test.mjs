@@ -119,6 +119,14 @@ test('people can report a comment, and ask again about their own hidden one', as
   assert.equal((await call(e, '/api/report', 'POST', { target: a.id, why: 'other' })).status, 404); assert.equal((await call(e, '/api/report', 'POST', { target: a.id, token: a.token, body: 'Why?' })).status, 201);
   assert.deepEqual((await call(e, '/api/admin/comments', 'GET', null, auth)).body.reports.map(r => r.why), ['names', 'again']);
 });
+test('a reply can be reported, hidden, asked about again and put back', async () => {
+  const e = env(), a = await post(e, 'Add photos'), r = await post(e, 'Me too', { kind: 'reply', parent: a.id }), set = v => call(e, '/api/admin/comments/' + r.id, 'PATCH', v, auth), mine = async () => (await call(e, '/api/mine', 'POST', { list: [{ id: r.id, token: r.token }] })).body[0];
+  assert.equal((await call(e, '/api/report', 'POST', { target: r.id, why: 'illegal' })).status, 201);
+  await set({ status: 'hidden', reason: 'It names someone' }); assert.ok(!(await look(e)).comments.some(c => c.id === r.id)); assert.deepEqual([(await mine()).status, (await mine()).reason], ['hidden', 'It names someone']);
+  assert.equal((await call(e, '/api/report', 'POST', { target: r.id, token: r.token, body: 'It is a street' })).status, 201); assert.equal((await call(e, '/api/report', 'POST', { target: r.id, token: 'guess' })).status, 404);
+  assert.deepEqual((await call(e, '/api/admin/comments', 'GET', null, auth)).body.reports.map(x => [x.target, x.why]), [[r.id, 'illegal'], [r.id, 'again']]);
+  await set({ status: 'public' }); assert.ok((await look(e)).comments.some(c => c.id === r.id)); assert.equal((await mine()).status, 'public');
+});
 test('contact details are refused before they are stored', async () => {
   const e = env(); for (const b of ['mail me at a@b.test', 'ring 07700 900123', 'I live at SW1A 1AA']) assert.equal((await call(e, '/api/comments', 'POST', say(b))).status, 400);
   assert.equal(e.raw.prepare('SELECT COUNT(*) n FROM comments').get().n, 0); assert.ok(flags('at 12 Acacia Avenue').includes('may be an address'));

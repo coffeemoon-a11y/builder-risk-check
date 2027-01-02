@@ -1,5 +1,5 @@
 // Keeps the check working with no signal. The network wins when it is there, so an update is never missed.
-const CACHE = 'work-plan-15';
+const CACHE = 'work-plan-16';
 const SHELL = ['/', '/check', '/style.css', '/plan.css', '/pictures.js', '/costs.js', '/share.js', '/plan.js', '/mine.js', '/feedback', '/feedback.css', '/feedback.js', '/engine.js', '/house.js', '/finished.js', '/copy.js', '/remind.js', '/survey.js', '/app.js', '/privacy', '/manifest.webmanifest', '/fonts/figtree.woff2', '/fonts/gabarito.woff2', '/icons/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));

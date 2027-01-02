@@ -8,8 +8,8 @@
   // Cloudflare logs each request, with the visitor's address, unless this is off. The privacy page says we keep none.
   "observability": { "enabled": false },
   // "off" hides comments and stops new ones. People can still delete their own, and /admin still works.
-  // REPLIES does the same for replies to other people's comments. Off until the owner has chosen. See SAFETY.md before changing it.
-  "vars": { "COMMENTS": "on", "REPLIES": "off" },
+  // REPLIES does the same for replies to other people's comments. The owner chose to have them on, 2 January 2027. SAFETY.md says what that asks of them.
+  "vars": { "COMMENTS": "on", "REPLIES": "on" },
   // Replace database_id with the one Cloudflare gives when the database is created.
   "d1_databases": [{ "binding": "DB", "database_name": "builder-risk-check", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
   "triggers": { "crons": ["17 3 * * *"] }, // once a day: clear out hidden comments after 30 days
